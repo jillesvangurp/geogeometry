@@ -16,15 +16,16 @@ positions on opposite sides of a cell edge may have different prefixes.
 [Elasticsearch geohash grid reference](https://www.elastic.co/docs/reference/aggregations/search-aggregations-bucket-geohashgrid-aggregation)
 
 ```kotlin
+val gate = lonLat(13.37770, 52.51627)
 val hash = GeoHashUtils.encode(
-  latitude = 52.51627, longitude = 13.37770, length = 6,
+  latitude = gate.latitude, longitude = gate.longitude, length = 6,
 )
 val center = GeoHashUtils.decode(hash)
 val bounds = GeoHashUtils.decodeBbox(hash)
 
 println(hash)
-println(GeoHashUtils.contains(hash, latitude = 52.51627, longitude = 13.37770))
-listOf(bounds.toGeometry(), center.geometry()).asFeatureCollection()
+println(GeoHashUtils.contains(hash, gate.latitude, gate.longitude))
+Triple(gate, center, bounds)
 ```
 
 ```text
@@ -32,11 +33,13 @@ u33db2
 true
 ```
 
-[Open the cell and its decoded center on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.370361%2C52.514648%5D%2C%5B13.381348%2C52.514648%5D%2C%5B13.381348%2C52.520142%5D%2C%5B13.370361%2C52.520142%5D%2C%5B13.370361%2C52.514648%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.375854%2C52.517395%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
+Orange marks Brandenburg Gate. Teal shows the cell that contains it and the center returned by `decode`.
+
+[Open the input point and geohash cell on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.370361%2C52.514648%5D%2C%5B13.381348%2C52.514648%5D%2C%5B13.381348%2C52.520142%5D%2C%5B13.370361%2C52.520142%5D%2C%5B13.370361%2C52.514648%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Geohash%20cell%22%2C%22stroke%22%3A%22%5Cu00230f766e%22%2C%22stroke-width%22%3A2.0%2C%22fill%22%3A%22%5Cu00230f766e%22%2C%22fill-opacity%22%3A0.16%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.375854%2C52.517395%5D%2C%22type%22%3A%22Point%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Decoded%20cell%20center%22%2C%22marker-color%22%3A%22%5Cu00230f766e%22%2C%22marker-size%22%3A%22small%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.3777%2C52.51627%5D%2C%22type%22%3A%22Point%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Brandenburg%20Gate%22%2C%22marker-color%22%3A%22%5Cu0023b45309%22%2C%22marker-size%22%3A%22small%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
 
 Encoding supports lengths from 1 to 12, and `decode` returns the cell center.
-The original coordinate is rounded to a cell and cannot be recovered from the
-hash. Use `north`, `south`, `east`, and `west` for neighbors, and `subHashes` for
+The hash identifies the cell, so it cannot recover the original position.
+Use `north`, `south`, `east`, and `west` for neighbors, and `subHashes` for
 the 32 immediate children.
 
 ```kotlin
@@ -50,59 +53,70 @@ u33db3
 32
 ```
 
-## Cover a search area
+## Cover an irregular search area
 
-Use `geoHashesForPolygon`, `geoHashesForMultiPolygon`, or `geoHashesForCircle`
-to build candidate cells for an area search. `maxLength` caps the number of characters.
-The result may contain cells at different lengths. By default, the polygon cover
-favors cells that fit inside the shape. Set `includePartial = true` to include
-boundary cells found by the cover, then test matching positions against the
-original geometry. A cover is approximate, especially around holes and narrow regions.
+Suppose you want to find reports along a stretch of the Spree in Berlin. The
+search boundary follows the bend in the river and narrows at its western end.
+Compare the cells returned with the default settings against the cover that
+also includes cells along the boundary.
 
 ```kotlin
-val area = polygon(
-  lonLat(13.36, 52.50), lonLat(13.40, 52.50),
-  lonLat(13.40, 52.53), lonLat(13.36, 52.53),
+val surveyArea = polygon(
+  lonLat(13.4552, 52.4986), lonLat(13.4617, 52.4973),
+  lonLat(13.4689, 52.4989), lonLat(13.4759, 52.4968),
+  lonLat(13.4833, 52.4927), lonLat(13.4801, 52.4895),
+  lonLat(13.4746, 52.4915), lonLat(13.4735, 52.4934),
+  lonLat(13.4685, 52.4945), lonLat(13.4641, 52.4937),
+  lonLat(13.4574, 52.4952),
 )
-val cells = GeoHashUtils.geoHashesForPolygon(
-  coordinates = area, maxLength = 5, includePartial = true,
+val defaultCover = GeoHashUtils.geoHashesForPolygon(surveyArea, maxLength = 6)
+val cover = GeoHashUtils.geoHashesForPolygon(
+  surveyArea, maxLength = 6, includePartial = true,
 )
-println(cells.sorted())
-FeatureCollection(
-  cells.sorted().map { hash ->
-    GeoHashUtils.decodeBbox(hash).toGeometry().asFeatureWithProperties {
-      title(hash)
-    }
-  } + area.polygonGeometry().asFeatureWithProperties { title("Search area") },
-)
+val boundary = cover - defaultCover
+println("Default cover: ${defaultCover.size} cells")
+println("Additional cells: ${boundary.size}")
+Triple(surveyArea, defaultCover, boundary)
 ```
 
 ```text
-[u33d8, u33db]
+Default cover: 4 cells
+Additional cells: 5
 ```
 
-[Open the polygon and its covering cells on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.359375%2C52.470703%5D%2C%5B13.40332%2C52.470703%5D%2C%5B13.40332%2C52.514648%5D%2C%5B13.359375%2C52.514648%5D%2C%5B13.359375%2C52.470703%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22u33d8%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.359375%2C52.514648%5D%2C%5B13.40332%2C52.514648%5D%2C%5B13.40332%2C52.558594%5D%2C%5B13.359375%2C52.558594%5D%2C%5B13.359375%2C52.514648%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22u33db%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.36%2C52.5%5D%2C%5B13.4%2C52.5%5D%2C%5B13.4%2C52.53%5D%2C%5B13.36%2C52.53%5D%2C%5B13.36%2C52.5%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Search%20area%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
+The orange line is the search boundary. Teal cells come from the default cover. Purple cells are added by `includePartial = true`.
+
+[Open the search boundary and both sets of cells on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B%5B13.447266%2C52.492676%5D%2C%5B13.458252%2C52.492676%5D%2C%5B13.458252%2C52.498169%5D%2C%5B13.447266%2C52.498169%5D%2C%5B13.447266%2C52.492676%5D%5D%5D%2C%5B%5B%5B13.447266%2C52.498169%5D%2C%5B13.458252%2C52.498169%5D%2C%5B13.458252%2C52.503662%5D%2C%5B13.447266%2C52.503662%5D%2C%5B13.447266%2C52.498169%5D%5D%5D%2C%5B%5B%5B13.458252%2C52.498169%5D%2C%5B13.469238%2C52.498169%5D%2C%5B13.469238%2C52.503662%5D%2C%5B13.458252%2C52.503662%5D%2C%5B13.458252%2C52.498169%5D%5D%5D%2C%5B%5B%5B13.469238%2C52.498169%5D%2C%5B13.480225%2C52.498169%5D%2C%5B13.480225%2C52.503662%5D%2C%5B13.469238%2C52.503662%5D%2C%5B13.469238%2C52.498169%5D%5D%5D%2C%5B%5B%5B13.480225%2C52.492676%5D%2C%5B13.491211%2C52.492676%5D%2C%5B13.491211%2C52.498169%5D%2C%5B13.480225%2C52.498169%5D%2C%5B13.480225%2C52.492676%5D%5D%5D%5D%2C%22type%22%3A%22MultiPolygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Additional%20boundary%20cells%22%2C%22stroke%22%3A%22%5Cu00236d28d9%22%2C%22stroke-width%22%3A2.0%2C%22fill%22%3A%22%5Cu00236d28d9%22%2C%22fill-opacity%22%3A0.14%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B%5B13.469238%2C52.487183%5D%2C%5B13.480225%2C52.487183%5D%2C%5B13.480225%2C52.492676%5D%2C%5B13.469238%2C52.492676%5D%2C%5B13.469238%2C52.487183%5D%5D%5D%2C%5B%5B%5B13.480225%2C52.487183%5D%2C%5B13.491211%2C52.487183%5D%2C%5B13.491211%2C52.492676%5D%2C%5B13.480225%2C52.492676%5D%2C%5B13.480225%2C52.487183%5D%5D%5D%2C%5B%5B%5B13.458252%2C52.492676%5D%2C%5B13.469238%2C52.492676%5D%2C%5B13.469238%2C52.498169%5D%2C%5B13.458252%2C52.498169%5D%2C%5B13.458252%2C52.492676%5D%5D%5D%2C%5B%5B%5B13.469238%2C52.492676%5D%2C%5B13.480225%2C52.492676%5D%2C%5B13.480225%2C52.498169%5D%2C%5B13.469238%2C52.498169%5D%2C%5B13.469238%2C52.492676%5D%5D%5D%5D%2C%22type%22%3A%22MultiPolygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Default%20cover%22%2C%22stroke%22%3A%22%5Cu00230f766e%22%2C%22stroke-width%22%3A2.0%2C%22fill%22%3A%22%5Cu00230f766e%22%2C%22fill-opacity%22%3A0.3%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4552%2C52.4986%5D%2C%5B13.4617%2C52.4973%5D%2C%5B13.4689%2C52.4989%5D%2C%5B13.4759%2C52.4968%5D%2C%5B13.4833%2C52.4927%5D%2C%5B13.4801%2C52.4895%5D%2C%5B13.4746%2C52.4915%5D%2C%5B13.4735%2C52.4934%5D%2C%5B13.4685%2C52.4945%5D%2C%5B13.4641%2C52.4937%5D%2C%5B13.4574%2C52.4952%5D%2C%5B13.4552%2C52.4986%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Search%20boundary%22%2C%22stroke%22%3A%22%5Cu0023b45309%22%2C%22stroke-width%22%3A3.0%2C%22fill%22%3A%22%5Cu0023b45309%22%2C%22fill-opacity%22%3A0.0%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
+
+Use the broader cover to look up candidate reports, then test each position
+against the original polygon. `maxLength` caps the number of characters.
+Results can contain hashes of different lengths, so use prefix matching if
+you index positions with full-length hashes. Polygon coverage is approximate,
+especially around holes and narrow regions. Use `geoHashesForMultiPolygon`
+when the search area has several separate parts.
 
 `geoHashesForLine` and `geoHashesForPath` provide approximate covers for
 segments and waypoints. For lines, the `width` argument helps choose the
-geohash length. It is not a buffer radius. Increasing precision can quickly increase work and
-result size. Polygon coverage rejects vertices above 89.5° north or below
-89.5° south. Split dateline-crossing shapes into local pieces before covering them.
+geohash length. It is not a buffer radius. Increasing precision can quickly
+increase work and result size. Polygon coverage rejects vertices above 89.5°
+north or below 89.5° south. Split dateline-crossing shapes into local pieces
+before covering them.
 
 ## Cover a radius
 
-Circle coverage first approximates the circle as a polygon. Its radius is in meters. Use the same cell conversion as for a polygon to draw the result.
+To look up reports within 400 meters of a site near Alexanderplatz, cover the circle with candidate cells and check their reports by distance. The orange ring shows the circle approximation. Teal shows the cells returned by the cover.
 
 ```kotlin
+val site = lonLat(13.41834, 52.52151)
+val radius = 400.0
 val cells = GeoHashUtils.geoHashesForCircle(
-  maxLength = 6, latitude = 52.51627, longitude = 13.37770,
-  radius = 150.0, includePartial = true, segments = 12,
+  maxLength = 6, latitude = site.latitude, longitude = site.longitude,
+  radius = radius, includePartial = true, segments = 20,
 )
 val footprints = cells.sorted().map { hash ->
   GeoHashUtils.decodeBbox(hash).toGeometry()
 }
-val center = latLon(52.51627, 13.37770).geometry()
-(footprints + center).asFeatureCollection()
+Triple(site, radius, footprints)
 ```
 
-[Open the circle's covering cells on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.370361%2C52.514648%5D%2C%5B13.381348%2C52.514648%5D%2C%5B13.381348%2C52.520142%5D%2C%5B13.370361%2C52.520142%5D%2C%5B13.370361%2C52.514648%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.3777%2C52.51627%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
+[Open the radius and candidate cells on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B%5B13.40332%2C52.514648%5D%2C%5B13.414307%2C52.514648%5D%2C%5B13.414307%2C52.520142%5D%2C%5B13.40332%2C52.520142%5D%2C%5B13.40332%2C52.514648%5D%5D%5D%2C%5B%5B%5B13.40332%2C52.520142%5D%2C%5B13.414307%2C52.520142%5D%2C%5B13.414307%2C52.525635%5D%2C%5B13.40332%2C52.525635%5D%2C%5B13.40332%2C52.520142%5D%5D%5D%2C%5B%5B%5B13.414307%2C52.514648%5D%2C%5B13.425293%2C52.514648%5D%2C%5B13.425293%2C52.520142%5D%2C%5B13.414307%2C52.520142%5D%2C%5B13.414307%2C52.514648%5D%5D%5D%2C%5B%5B%5B13.414307%2C52.520142%5D%2C%5B13.425293%2C52.520142%5D%2C%5B13.425293%2C52.525635%5D%2C%5B13.414307%2C52.525635%5D%2C%5B13.414307%2C52.520142%5D%5D%5D%5D%2C%22type%22%3A%22MultiPolygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Candidate%20cells%22%2C%22stroke%22%3A%22%5Cu00230f766e%22%2C%22stroke-width%22%3A2.0%2C%22fill%22%3A%22%5Cu00230f766e%22%2C%22fill-opacity%22%3A0.16%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.424252%2C52.521514%5D%2C%5B13.423961%2C52.522625%5D%2C%5B13.423119%2C52.523627%5D%2C%5B13.42181%2C52.524422%5D%2C%5B13.420161%2C52.524932%5D%2C%5B13.418334%2C52.525107%5D%2C%5B13.416507%2C52.52493%5D%2C%5B13.41486%2C52.524418%5D%2C%5B13.413554%2C52.523622%5D%2C%5B13.412715%2C52.522618%5D%2C%5B13.412428%2C52.521506%5D%2C%5B13.412719%2C52.520395%5D%2C%5B13.413561%2C52.519393%5D%2C%5B13.41487%2C52.518598%5D%2C%5B13.416519%2C52.518088%5D%2C%5B13.418346%2C52.517913%5D%2C%5B13.420173%2C52.51809%5D%2C%5B13.42182%2C52.518602%5D%2C%5B13.423126%2C52.519398%5D%2C%5B13.423965%2C52.520402%5D%2C%5B13.424252%2C52.521514%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22400%20meter%20search%20radius%22%2C%22stroke%22%3A%22%5Cu0023b45309%22%2C%22stroke-width%22%3A3.0%2C%22fill%22%3A%22%5Cu0023b45309%22%2C%22fill-opacity%22%3A0.0%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.41834%2C52.52151%5D%2C%22type%22%3A%22Point%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Sample%20site%20near%20Alexanderplatz%22%2C%22marker-color%22%3A%22%5Cu0023b45309%22%2C%22marker-size%22%3A%22small%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)

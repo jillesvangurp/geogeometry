@@ -24,64 +24,89 @@ internal fun Kotlin4Example.shapeBuilding() {
                 latitude = 52.516, longitude = 13.378,
                 latitudinalMeters = 360.0, longitudinalMeters = 420.0,
             ).toGeometry()
-            listOf(rectangle, circle).asFeatureCollection()
+            rectangle to circle
         }
-        mapLink("Open the circle and rectangle", requireNotNull(shapes.result.getOrThrow()))
+        val (rectangle, circle) = requireNotNull(shapes.result.getOrThrow())
+        +"The map shows the rectangle in purple and the circle in teal."
+        mapLink(
+            "Open the circle and rectangle",
+            FeatureCollection(
+                listOf(
+                    rectangle.mapShape("Rectangle", comparisonColor),
+                    circle.mapShape("Circle", resultColor, opacity = 0.15),
+                ),
+            ),
+        )
     }
-    section("Build an outline around points") {
+    section("Compare convex and concave hulls") {
+        +"""
+            These sample observations trace a survey site with an inlet on its eastern
+            side. Both hulls use the same samples. The convex hull spans the mouth of
+            the inlet, while the concave hull follows the indentation.
+        """
         +"""
             `polygonForPoints` builds a convex hull using a monotone-chain algorithm.
-            The convex hull is the outline a stretched rubber band would make around the
-            points. Use at least three distinct points that are not on one line. The
-            calculation treats longitude and latitude as planar coordinates. Use it with
-            local data away from the antimeridian and poles.
+            The outline is like a rubber band stretched around the observations. Use at
+            least three distinct points that are not on one line. The calculation
+            treats longitude and latitude as planar coordinates, so use local data away
+            from the antimeridian and poles.
             [Andrew's convex hull paper](https://doi.org/10.1016/0020-0190(79)90072-3)
         """
-        val convex = example {
-            val points = multiPoint(
-                lonLat(13.400, 52.500), lonLat(13.405, 52.500),
-                lonLat(13.405, 52.505), lonLat(13.400, 52.505),
-                lonLat(13.402, 52.501), lonLat(13.401, 52.503),
-            )
-            val ring = GeoGeometry.polygonForPoints(points)
-            val hull = Geometry.Polygon(arrayOf(ring)).ensureFollowsRightHandSideRule()
-            listOf(hull, points.multiPointGeometry()).asFeatureCollection()
-        }
-        mapLink("Open the convex hull and input points", requireNotNull(convex.result.getOrThrow()))
         +"""
-            `calculateConcaveHull` can follow indentations. It uses a local projection and
-            searches nearby points, starting with `k` neighbors. The search can adjust
-            `k` and return a fallback outline. Treat the result as a best-effort estimate
-            and check that it encloses the inputs and has a valid ring before using it as
-            a boundary. [Moreira and Santos's k-nearest-neighbors approach](https://hdl.handle.net/1822/6429)
+            `calculateConcaveHull` uses a local projection and searches nearby points,
+            starting with `k` neighbors. It can adjust `k` or return a fallback outline.
+            Check that the result encloses the inputs and forms a valid ring before
+            using it as a boundary.
+            [Moreira and Santos's k-nearest-neighbors approach](https://hdl.handle.net/1822/6429)
         """
-        val concave = example {
-            val points = listOf(
-                lonLat(13.400, 52.500), lonLat(13.402, 52.500),
-                lonLat(13.404, 52.500), lonLat(13.404, 52.502),
-                lonLat(13.404, 52.504), lonLat(13.403, 52.504),
-                lonLat(13.403, 52.501), lonLat(13.401, 52.501),
-                lonLat(13.401, 52.504), lonLat(13.400, 52.504),
-                lonLat(13.400, 52.502),
+        val survey = example {
+            val observations = listOf(
+                lonLat(13.4687, 52.4959), lonLat(13.4701, 52.4951),
+                lonLat(13.4736, 52.4950), lonLat(13.4773, 52.4959),
+                lonLat(13.4779, 52.4972), lonLat(13.4756, 52.4971),
+                lonLat(13.4731, 52.4972), lonLat(13.4718, 52.4981),
+                lonLat(13.4727, 52.4993), lonLat(13.4745, 52.5000),
+                lonLat(13.4770, 52.5005), lonLat(13.4766, 52.5020),
+                lonLat(13.4744, 52.5026), lonLat(13.4715, 52.5020),
+                lonLat(13.4693, 52.5008), lonLat(13.4686, 52.4986),
             )
-            val ring = calculateConcaveHull(points, k = 3)
-            val hull = polygon(*ring.toTypedArray()).polygonGeometry()
-                .ensureFollowsRightHandSideRule()
-            listOf(hull, multiPoint(*points.toTypedArray()).multiPointGeometry())
-                .asFeatureCollection()
+            val convexRing = GeoGeometry.polygonForPoints(observations.toTypedArray())
+            val concaveRing = calculateConcaveHull(observations, k = 3).toTypedArray()
+            val convex = polygon(*convexRing)
+            val concave = polygon(*concaveRing)
+            Triple(observations, convex, concave)
         }
-        mapLink("Open the concave hull and input points", requireNotNull(concave.result.getOrThrow()))
-        +"To pad an outline, `expandPolygon` builds a convex hull around offset copies of the original vertices. It fills concavities and drops holes. The distance is approximate."
+        val (observations, convex, concave) = requireNotNull(survey.result.getOrThrow())
+        check(GeoGeometry.area(concave) < GeoGeometry.area(convex) * 0.90)
+        check(observations.all { concave.contains(it) })
+        val convexShape = convex.polygonGeometry().ensureFollowsRightHandSideRule()
+        val concaveShape = concave.polygonGeometry().ensureFollowsRightHandSideRule()
+        +"Orange dots mark the observations. The wider purple outline is the convex hull. The teal outline shows the concave hull."
+        mapLink(
+            "Open the survey observations and compare both hulls",
+            FeatureCollection(
+                listOf(
+                    convexShape.mapShape("Convex hull", comparisonColor, opacity = 0.10, width = 4.0),
+                    concaveShape.mapShape("Concave hull", resultColor, opacity = 0.20),
+                    Geometry.MultiPoint(observations.toTypedArray()).mapPoint("Survey observations", inputColor),
+                ),
+            ),
+        )
+        +"To pad an outline, `expandPolygon` builds a convex hull around offset copies of the original vertices. The map shows how the teal result surrounds the orange survey outline and fills the inlet. The padding distance is approximate and any holes are dropped."
         val expanded = example {
-            val outline = polygon(
-                lonLat(13.400, 52.500), lonLat(13.404, 52.500),
-                lonLat(13.404, 52.504), lonLat(13.400, 52.504),
-            )
-            val expanded = GeoGeometry.expandPolygon(25.0, outline).polygonGeometry()
-                .ensureFollowsRightHandSideRule()
-            listOf(expanded, outline.polygonGeometry()).asFeatureCollection()
+            val padded = GeoGeometry.expandPolygon(meters = 25.0, points = concave)
+            padded.polygonGeometry().ensureFollowsRightHandSideRule()
         }
-        mapLink("Open the padded and original outlines", requireNotNull(expanded.result.getOrThrow()))
+        mapLink(
+            "Open the original survey outline and the padded hull",
+            FeatureCollection(
+                listOf(
+                    requireNotNull(expanded.result.getOrThrow())
+                        .mapShape("Padded hull", resultColor, opacity = 0.15),
+                    concaveShape.mapShape("Original survey outline", inputColor, width = 3.0),
+                ),
+            ),
+        )
     }
     section("Simplify a line or polygon") {
         +"""
@@ -93,16 +118,26 @@ internal fun Kotlin4Example.shapeBuilding() {
         """
         val simplification = example {
             val path = lineString(
-                lonLat(13.370, 52.510),
-                lonLat(13.375, 52.5101),
-                lonLat(13.380, 52.510),
+                lonLat(13.3658, 52.51160), lonLat(13.3669, 52.51178),
+                lonLat(13.3680, 52.51170), lonLat(13.3692, 52.51194),
+                lonLat(13.3703, 52.51184), lonLat(13.3715, 52.51202),
+                lonLat(13.3724, 52.51194), lonLat(13.3733, 52.51200),
             )
             val simplified = GeoGeometry.simplifyLine(path, tolerance = 20.0)
             println("${path.size} vertices became ${simplified.size}")
-            listOf(path.lineStringGeometry(), simplified.lineStringGeometry())
-                .asFeatureCollection()
+            path.lineStringGeometry() to simplified.lineStringGeometry()
         }
         output(simplification)
-        mapLink("Open the original and simplified route", requireNotNull(simplification.result.getOrThrow()))
+        val (original, simplified) = requireNotNull(simplification.result.getOrThrow())
+        +"The sample track through Tiergarten has several small bends. The original is orange and the simplified line is teal."
+        mapLink(
+            "Open the original and simplified route",
+            FeatureCollection(
+                listOf(
+                    original.mapShape("Original route", inputColor, width = 5.0),
+                    simplified.mapShape("Simplified route", resultColor),
+                ),
+            ),
+        )
     }
 }

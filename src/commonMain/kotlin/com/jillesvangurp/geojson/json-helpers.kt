@@ -6,7 +6,10 @@ import com.jillesvangurp.serializationext.DEFAULT_JSON
 val FeatureCollection.geoJsonIOUrl: Any
     get() {
         return DEFAULT_JSON.encodeToString(this).let { json ->
-            "https://geojson.io/#data=${"data:application/json,$json".urlEncode()}"
+            // geojson.io treats decoded hashes as delimiters before parsing the JSON.
+            // Keep them escaped until JSON parsing (mapbox/geojson.io#1016).
+            val escapedJson = json.replace("#", "\\u0023")
+            "https://geojson.io/#data=${"data:application/json,$escapedJson".urlEncode()}"
         }
     }
 

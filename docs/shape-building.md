@@ -24,70 +24,62 @@ val rectangle = GeoGeometry.rectangleAroundCentroid(
   latitude = 52.516, longitude = 13.378,
   latitudinalMeters = 360.0, longitudinalMeters = 420.0,
 ).toGeometry()
-listOf(rectangle, circle).asFeatureCollection()
+rectangle to circle
 ```
 
-[Open the circle and rectangle on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.374897%2C52.514381%5D%2C%5B13.381103%2C52.514381%5D%2C%5B13.381103%2C52.517619%5D%2C%5B13.374897%2C52.517619%5D%2C%5B13.374897%2C52.514381%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.380217%2C52.516001%5D%2C%5B13.380047%2C52.516517%5D%2C%5B13.379566%2C52.516955%5D%2C%5B13.378846%2C52.517247%5D%2C%5B13.377998%2C52.517349%5D%2C%5B13.37715%2C52.517246%5D%2C%5B13.376431%2C52.516953%5D%2C%5B13.375951%2C52.516515%5D%2C%5B13.375783%2C52.515999%5D%2C%5B13.375953%2C52.515483%5D%2C%5B13.376434%2C52.515045%5D%2C%5B13.377154%2C52.514753%5D%2C%5B13.378002%2C52.514651%5D%2C%5B13.37885%2C52.514754%5D%2C%5B13.379569%2C52.515047%5D%2C%5B13.380049%2C52.515485%5D%2C%5B13.380217%2C52.516001%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
+The map shows the rectangle in purple and the circle in teal.
 
-## Build an outline around points
+[Open the circle and rectangle on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.374897%2C52.514381%5D%2C%5B13.381103%2C52.514381%5D%2C%5B13.381103%2C52.517619%5D%2C%5B13.374897%2C52.517619%5D%2C%5B13.374897%2C52.514381%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Rectangle%22%2C%22stroke%22%3A%22%5Cu00236d28d9%22%2C%22stroke-width%22%3A2.0%2C%22fill%22%3A%22%5Cu00236d28d9%22%2C%22fill-opacity%22%3A0.0%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.380217%2C52.516001%5D%2C%5B13.380047%2C52.516517%5D%2C%5B13.379566%2C52.516955%5D%2C%5B13.378846%2C52.517247%5D%2C%5B13.377998%2C52.517349%5D%2C%5B13.37715%2C52.517246%5D%2C%5B13.376431%2C52.516953%5D%2C%5B13.375951%2C52.516515%5D%2C%5B13.375783%2C52.515999%5D%2C%5B13.375953%2C52.515483%5D%2C%5B13.376434%2C52.515045%5D%2C%5B13.377154%2C52.514753%5D%2C%5B13.378002%2C52.514651%5D%2C%5B13.37885%2C52.514754%5D%2C%5B13.379569%2C52.515047%5D%2C%5B13.380049%2C52.515485%5D%2C%5B13.380217%2C52.516001%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Circle%22%2C%22stroke%22%3A%22%5Cu00230f766e%22%2C%22stroke-width%22%3A2.0%2C%22fill%22%3A%22%5Cu00230f766e%22%2C%22fill-opacity%22%3A0.15%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
+
+## Compare convex and concave hulls
+
+These sample observations trace a survey site with an inlet on its eastern
+side. Both hulls use the same samples. The convex hull spans the mouth of
+the inlet, while the concave hull follows the indentation.
 
 `polygonForPoints` builds a convex hull using a monotone-chain algorithm.
-The convex hull is the outline a stretched rubber band would make around the
-points. Use at least three distinct points that are not on one line. The
-calculation treats longitude and latitude as planar coordinates. Use it with
-local data away from the antimeridian and poles.
+The outline is like a rubber band stretched around the observations. Use at
+least three distinct points that are not on one line. The calculation
+treats longitude and latitude as planar coordinates, so use local data away
+from the antimeridian and poles.
 [Andrew's convex hull paper](https://doi.org/10.1016/0020-0190(79)90072-3)
 
-```kotlin
-val points = multiPoint(
-  lonLat(13.400, 52.500), lonLat(13.405, 52.500),
-  lonLat(13.405, 52.505), lonLat(13.400, 52.505),
-  lonLat(13.402, 52.501), lonLat(13.401, 52.503),
-)
-val ring = GeoGeometry.polygonForPoints(points)
-val hull = Geometry.Polygon(arrayOf(ring)).ensureFollowsRightHandSideRule()
-listOf(hull, points.multiPointGeometry()).asFeatureCollection()
-```
-
-[Open the convex hull and input points on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4%2C52.5%5D%2C%5B13.405%2C52.5%5D%2C%5B13.405%2C52.505%5D%2C%5B13.4%2C52.505%5D%2C%5B13.4%2C52.5%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B13.4%2C52.5%5D%2C%5B13.405%2C52.5%5D%2C%5B13.405%2C52.505%5D%2C%5B13.4%2C52.505%5D%2C%5B13.402%2C52.501%5D%2C%5B13.401%2C52.503%5D%5D%2C%22type%22%3A%22MultiPoint%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
-
-`calculateConcaveHull` can follow indentations. It uses a local projection and
-searches nearby points, starting with `k` neighbors. The search can adjust
-`k` and return a fallback outline. Treat the result as a best-effort estimate
-and check that it encloses the inputs and has a valid ring before using it as
-a boundary. [Moreira and Santos's k-nearest-neighbors approach](https://hdl.handle.net/1822/6429)
+`calculateConcaveHull` uses a local projection and searches nearby points,
+starting with `k` neighbors. It can adjust `k` or return a fallback outline.
+Check that the result encloses the inputs and forms a valid ring before
+using it as a boundary.
+[Moreira and Santos's k-nearest-neighbors approach](https://hdl.handle.net/1822/6429)
 
 ```kotlin
-val points = listOf(
-  lonLat(13.400, 52.500), lonLat(13.402, 52.500),
-  lonLat(13.404, 52.500), lonLat(13.404, 52.502),
-  lonLat(13.404, 52.504), lonLat(13.403, 52.504),
-  lonLat(13.403, 52.501), lonLat(13.401, 52.501),
-  lonLat(13.401, 52.504), lonLat(13.400, 52.504),
-  lonLat(13.400, 52.502),
+val observations = listOf(
+  lonLat(13.4687, 52.4959), lonLat(13.4701, 52.4951),
+  lonLat(13.4736, 52.4950), lonLat(13.4773, 52.4959),
+  lonLat(13.4779, 52.4972), lonLat(13.4756, 52.4971),
+  lonLat(13.4731, 52.4972), lonLat(13.4718, 52.4981),
+  lonLat(13.4727, 52.4993), lonLat(13.4745, 52.5000),
+  lonLat(13.4770, 52.5005), lonLat(13.4766, 52.5020),
+  lonLat(13.4744, 52.5026), lonLat(13.4715, 52.5020),
+  lonLat(13.4693, 52.5008), lonLat(13.4686, 52.4986),
 )
-val ring = calculateConcaveHull(points, k = 3)
-val hull = polygon(*ring.toTypedArray()).polygonGeometry()
-  .ensureFollowsRightHandSideRule()
-listOf(hull, multiPoint(*points.toTypedArray()).multiPointGeometry())
-  .asFeatureCollection()
+val convexRing = GeoGeometry.polygonForPoints(observations.toTypedArray())
+val concaveRing = calculateConcaveHull(observations, k = 3).toTypedArray()
+val convex = polygon(*convexRing)
+val concave = polygon(*concaveRing)
+Triple(observations, convex, concave)
 ```
 
-[Open the concave hull and input points on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.403%2C52.504%5D%2C%5B13.403%2C52.501%5D%2C%5B13.401%2C52.501%5D%2C%5B13.401%2C52.504%5D%2C%5B13.4%2C52.504%5D%2C%5B13.4%2C52.502%5D%2C%5B13.4%2C52.5%5D%2C%5B13.402%2C52.5%5D%2C%5B13.404%2C52.5%5D%2C%5B13.404%2C52.502%5D%2C%5B13.404%2C52.504%5D%2C%5B13.403%2C52.504%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B13.4%2C52.5%5D%2C%5B13.402%2C52.5%5D%2C%5B13.404%2C52.5%5D%2C%5B13.404%2C52.502%5D%2C%5B13.404%2C52.504%5D%2C%5B13.403%2C52.504%5D%2C%5B13.403%2C52.501%5D%2C%5B13.401%2C52.501%5D%2C%5B13.401%2C52.504%5D%2C%5B13.4%2C52.504%5D%2C%5B13.4%2C52.502%5D%5D%2C%22type%22%3A%22MultiPoint%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
+Orange dots mark the observations. The wider purple outline is the convex hull. The teal outline shows the concave hull.
 
-To pad an outline, `expandPolygon` builds a convex hull around offset copies of the original vertices. It fills concavities and drops holes. The distance is approximate.
+[Open the survey observations and compare both hulls on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4686%2C52.4986%5D%2C%5B13.4687%2C52.4959%5D%2C%5B13.4701%2C52.4951%5D%2C%5B13.4736%2C52.495%5D%2C%5B13.4773%2C52.4959%5D%2C%5B13.4779%2C52.4972%5D%2C%5B13.4766%2C52.502%5D%2C%5B13.4744%2C52.5026%5D%2C%5B13.4715%2C52.502%5D%2C%5B13.4693%2C52.5008%5D%2C%5B13.4686%2C52.4986%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Convex%20hull%22%2C%22stroke%22%3A%22%5Cu00236d28d9%22%2C%22stroke-width%22%3A4.0%2C%22fill%22%3A%22%5Cu00236d28d9%22%2C%22fill-opacity%22%3A0.1%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4701%2C52.4951%5D%2C%5B13.4736%2C52.495%5D%2C%5B13.4773%2C52.4959%5D%2C%5B13.4779%2C52.4972%5D%2C%5B13.4756%2C52.4971%5D%2C%5B13.4731%2C52.4972%5D%2C%5B13.4718%2C52.4981%5D%2C%5B13.4727%2C52.4993%5D%2C%5B13.4745%2C52.5%5D%2C%5B13.477%2C52.5005%5D%2C%5B13.4766%2C52.502%5D%2C%5B13.4744%2C52.5026%5D%2C%5B13.4715%2C52.502%5D%2C%5B13.4693%2C52.5008%5D%2C%5B13.4686%2C52.4986%5D%2C%5B13.4687%2C52.4959%5D%2C%5B13.4701%2C52.4951%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Concave%20hull%22%2C%22stroke%22%3A%22%5Cu00230f766e%22%2C%22stroke-width%22%3A2.0%2C%22fill%22%3A%22%5Cu00230f766e%22%2C%22fill-opacity%22%3A0.2%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B13.4687%2C52.4959%5D%2C%5B13.4701%2C52.4951%5D%2C%5B13.4736%2C52.495%5D%2C%5B13.4773%2C52.4959%5D%2C%5B13.4779%2C52.4972%5D%2C%5B13.4756%2C52.4971%5D%2C%5B13.4731%2C52.4972%5D%2C%5B13.4718%2C52.4981%5D%2C%5B13.4727%2C52.4993%5D%2C%5B13.4745%2C52.5%5D%2C%5B13.477%2C52.5005%5D%2C%5B13.4766%2C52.502%5D%2C%5B13.4744%2C52.5026%5D%2C%5B13.4715%2C52.502%5D%2C%5B13.4693%2C52.5008%5D%2C%5B13.4686%2C52.4986%5D%5D%2C%22type%22%3A%22MultiPoint%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Survey%20observations%22%2C%22marker-color%22%3A%22%5Cu0023b45309%22%2C%22marker-size%22%3A%22small%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
+
+To pad an outline, `expandPolygon` builds a convex hull around offset copies of the original vertices. The map shows how the teal result surrounds the orange survey outline and fills the inlet. The padding distance is approximate and any holes are dropped.
 
 ```kotlin
-val outline = polygon(
-  lonLat(13.400, 52.500), lonLat(13.404, 52.500),
-  lonLat(13.404, 52.504), lonLat(13.400, 52.504),
-)
-val expanded = GeoGeometry.expandPolygon(25.0, outline).polygonGeometry()
-  .ensureFollowsRightHandSideRule()
-listOf(expanded, outline.polygonGeometry()).asFeatureCollection()
+val padded = GeoGeometry.expandPolygon(meters = 25.0, points = concave)
+padded.polygonGeometry().ensureFollowsRightHandSideRule()
 ```
 
-[Open the padded and original outlines on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.399631%2C52.503775%5D%2C%5B13.399631%2C52.499775%5D%2C%5B13.404369%2C52.499775%5D%2C%5B13.404369%2C52.503775%5D%2C%5B13.404369%2C52.504225%5D%2C%5B13.399631%2C52.504225%5D%2C%5B13.399631%2C52.503775%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4%2C52.5%5D%2C%5B13.404%2C52.5%5D%2C%5B13.404%2C52.504%5D%2C%5B13.4%2C52.504%5D%2C%5B13.4%2C52.5%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
+[Open the original survey outline and the padded hull on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.468231%2C52.498375%5D%2C%5B13.468331%2C52.495675%5D%2C%5B13.469731%2C52.494875%5D%2C%5B13.473231%2C52.494775%5D%2C%5B13.473969%2C52.494775%5D%2C%5B13.477669%2C52.495675%5D%2C%5B13.478269%2C52.496975%5D%2C%5B13.478269%2C52.497425%5D%2C%5B13.476969%2C52.502225%5D%2C%5B13.474769%2C52.502825%5D%2C%5B13.474031%2C52.502825%5D%2C%5B13.471131%2C52.502225%5D%2C%5B13.468931%2C52.501025%5D%2C%5B13.468231%2C52.498825%5D%2C%5B13.468231%2C52.498375%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Padded%20hull%22%2C%22stroke%22%3A%22%5Cu00230f766e%22%2C%22stroke-width%22%3A2.0%2C%22fill%22%3A%22%5Cu00230f766e%22%2C%22fill-opacity%22%3A0.15%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4701%2C52.4951%5D%2C%5B13.4736%2C52.495%5D%2C%5B13.4773%2C52.4959%5D%2C%5B13.4779%2C52.4972%5D%2C%5B13.4756%2C52.4971%5D%2C%5B13.4731%2C52.4972%5D%2C%5B13.4718%2C52.4981%5D%2C%5B13.4727%2C52.4993%5D%2C%5B13.4745%2C52.5%5D%2C%5B13.477%2C52.5005%5D%2C%5B13.4766%2C52.502%5D%2C%5B13.4744%2C52.5026%5D%2C%5B13.4715%2C52.502%5D%2C%5B13.4693%2C52.5008%5D%2C%5B13.4686%2C52.4986%5D%2C%5B13.4687%2C52.4959%5D%2C%5B13.4701%2C52.4951%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Original%20survey%20outline%22%2C%22stroke%22%3A%22%5Cu0023b45309%22%2C%22stroke-width%22%3A3.0%2C%22fill%22%3A%22%5Cu0023b45309%22%2C%22fill-opacity%22%3A0.0%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
 
 ## Simplify a line or polygon
 
@@ -99,18 +91,20 @@ containment, or export. [Douglas and Peucker's paper](https://www2.ipcku.kansai-
 
 ```kotlin
 val path = lineString(
-  lonLat(13.370, 52.510),
-  lonLat(13.375, 52.5101),
-  lonLat(13.380, 52.510),
+  lonLat(13.3658, 52.51160), lonLat(13.3669, 52.51178),
+  lonLat(13.3680, 52.51170), lonLat(13.3692, 52.51194),
+  lonLat(13.3703, 52.51184), lonLat(13.3715, 52.51202),
+  lonLat(13.3724, 52.51194), lonLat(13.3733, 52.51200),
 )
 val simplified = GeoGeometry.simplifyLine(path, tolerance = 20.0)
 println("${path.size} vertices became ${simplified.size}")
-listOf(path.lineStringGeometry(), simplified.lineStringGeometry())
-  .asFeatureCollection()
+path.lineStringGeometry() to simplified.lineStringGeometry()
 ```
 
 ```text
-3 vertices became 2
+8 vertices became 2
 ```
 
-[Open the original and simplified route on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B13.37%2C52.51%5D%2C%5B13.375%2C52.5101%5D%2C%5B13.38%2C52.51%5D%5D%2C%22type%22%3A%22LineString%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B13.37%2C52.51%5D%2C%5B13.38%2C52.51%5D%5D%2C%22type%22%3A%22LineString%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
+The sample track through Tiergarten has several small bends. The original is orange and the simplified line is teal.
+
+[Open the original and simplified route on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B13.3658%2C52.5116%5D%2C%5B13.3669%2C52.51178%5D%2C%5B13.368%2C52.5117%5D%2C%5B13.3692%2C52.51194%5D%2C%5B13.3703%2C52.51184%5D%2C%5B13.3715%2C52.51202%5D%2C%5B13.3724%2C52.51194%5D%2C%5B13.3733%2C52.512%5D%5D%2C%22type%22%3A%22LineString%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Original%20route%22%2C%22stroke%22%3A%22%5Cu0023b45309%22%2C%22stroke-width%22%3A5.0%2C%22fill%22%3A%22%5Cu0023b45309%22%2C%22fill-opacity%22%3A0.0%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B13.3658%2C52.5116%5D%2C%5B13.3733%2C52.512%5D%5D%2C%22type%22%3A%22LineString%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Simplified%20route%22%2C%22stroke%22%3A%22%5Cu00230f766e%22%2C%22stroke-width%22%3A2.0%2C%22fill%22%3A%22%5Cu00230f766e%22%2C%22fill-opacity%22%3A0.0%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
