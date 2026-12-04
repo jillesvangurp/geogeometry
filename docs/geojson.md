@@ -33,7 +33,7 @@ val collection = FeatureCollection(listOf(route, gate.geometry().asFeature()))
 collection
 ```
 
-[Open the line and its starting point on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B13.3777%2C52.51627%5D%2C%5B13.36907%2C52.52493%5D%5D%2C%22type%22%3A%22LineString%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Gate%20to%20station%22%2C%22mode%22%3A%22walking%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.3777%2C52.51627%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
+[Open the line and its starting point on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B13.3777%2C52.51627%5D%2C%5B13.36907%2C52.52493%5D%5D%2C%22type%22%3A%22LineString%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Gate%20to%20station%22%2C%22mode%22%3A%22walking%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.3777%2C52.51627%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D) (use a new tab)
 
 For multiple open lines, use `Geometry.MultiLineString(arrayOf(firstLine, secondLine))`. The `multiLineString` coordinate helper currently requires its members to be closed rings.
 
@@ -57,7 +57,7 @@ polygon(
 ).polygonGeometry()
 ```
 
-[Open the polygon and courtyard on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4%2C52.5%5D%2C%5B13.403%2C52.5%5D%2C%5B13.403%2C52.503%5D%2C%5B13.4%2C52.503%5D%2C%5B13.4%2C52.5%5D%5D%2C%5B%5B13.401%2C52.501%5D%2C%5B13.401%2C52.502%5D%2C%5B13.402%2C52.502%5D%2C%5B13.402%2C52.501%5D%2C%5B13.401%2C52.501%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
+[Open the polygon and courtyard on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4%2C52.5%5D%2C%5B13.403%2C52.5%5D%2C%5B13.403%2C52.503%5D%2C%5B13.4%2C52.503%5D%2C%5B13.4%2C52.5%5D%5D%2C%5B%5B13.401%2C52.501%5D%2C%5B13.401%2C52.502%5D%2C%5B13.402%2C52.502%5D%2C%5B13.402%2C52.501%5D%2C%5B13.401%2C52.501%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D) (use a new tab)
 
 Ring builders check closure and minimum length. Check for self-intersections and verify that holes are inside the exterior when accepting untrusted input.
 
@@ -79,7 +79,7 @@ Json.decodeFromString<Geometry>(json)
 {"coordinates":[13.3777,52.51627],"type":"Point"}
 ```
 
-[Open the decoded point on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.3777%2C52.51627%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
+[Open the decoded point on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.3777%2C52.51627%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D) (use a new tab)
 
 ## Open a result on a map
 
@@ -96,4 +96,4 @@ point
 true
 ```
 
-[Open the point on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.3777%2C52.51627%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
+[Open the point on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.3777%2C52.51627%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D) (use a new tab)

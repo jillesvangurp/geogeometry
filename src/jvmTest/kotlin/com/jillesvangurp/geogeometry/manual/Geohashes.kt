@@ -18,7 +18,7 @@ internal fun Kotlin4Example.geohashes() {
         val cell = example {
             val gate = lonLat(13.37770, 52.51627)
             val hash = GeoHashUtils.encode(
-                latitude = gate.latitude, longitude = gate.longitude, length = 6,
+                latitude = gate.latitude, longitude = gate.longitude, length = 7,
             )
             val center = GeoHashUtils.decode(hash)
             val bounds = GeoHashUtils.decodeBbox(hash)
@@ -47,7 +47,8 @@ internal fun Kotlin4Example.geohashes() {
             the 32 immediate children.
         """
         output(example {
-            val north = GeoHashUtils.north("u33db2")
+            val hash = GeoHashUtils.encode(gate.latitude, gate.longitude, length = 7)
+            val north = GeoHashUtils.north(hash)
             println(north)
             println(GeoHashUtils.subHashes(north).size)
         })
@@ -69,9 +70,9 @@ internal fun Kotlin4Example.geohashes() {
                 lonLat(13.4685, 52.4945), lonLat(13.4641, 52.4937),
                 lonLat(13.4574, 52.4952),
             )
-            val defaultCover = GeoHashUtils.geoHashesForPolygon(surveyArea, maxLength = 6)
+            val defaultCover = GeoHashUtils.geoHashesForPolygon(surveyArea, maxLength = 7)
             val cover = GeoHashUtils.geoHashesForPolygon(
-                surveyArea, maxLength = 6, includePartial = true,
+                surveyArea, maxLength = 7, includePartial = true,
             )
             val boundary = cover - defaultCover
             println("Default cover: ${defaultCover.size} cells")
@@ -115,7 +116,7 @@ internal fun Kotlin4Example.geohashes() {
             val site = lonLat(13.41834, 52.52151)
             val radius = 400.0
             val cells = GeoHashUtils.geoHashesForCircle(
-                maxLength = 6, latitude = site.latitude, longitude = site.longitude,
+                maxLength = 7, latitude = site.latitude, longitude = site.longitude,
                 radius = radius, includePartial = true, segments = 20,
             )
             val footprints = cells.sorted().map { hash ->

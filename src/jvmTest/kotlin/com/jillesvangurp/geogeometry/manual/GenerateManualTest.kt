@@ -94,6 +94,7 @@ class GenerateManualTest {
             put("README.md", markdown("GeoGeometry") { readme() })
             put("docs/README.md", markdown("GeoGeometry manual") {
                 +"Start by creating a point, or go straight to the topic you need. The examples show how to draw map features, test geofences, and index locations for search."
+                +"Each map link carries the data for one example. Right-click or long-press the link and open it in a new tab. If you reuse a tab, geojson.io adds the new example to the features already on the map."
                 pageLinks("")
             })
             pages.forEach { page ->
@@ -136,7 +137,7 @@ internal fun Kotlin4Example.mapLink(label: String, collection: FeatureCollection
     val preview = collection.copy(features = collection.features.map {
         it.copy(geometry = it.geometry?.previewCoordinates())
     })
-    +"[$label on geojson.io](${preview.geoJsonIOUrl})"
+    +"[$label on geojson.io](${preview.geoJsonIOUrl}) (use a new tab)"
 }
 
 private fun PointCoordinates.preview() = map { GeoGeometry.roundToDecimals(it, 6) }.toDoubleArray()

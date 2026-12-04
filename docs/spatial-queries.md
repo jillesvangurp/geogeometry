@@ -36,7 +36,7 @@ FeatureCollection(
 true
 ```
 
-[Open the bounds, garden, and center on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4%2C52.5%5D%2C%5B13.41%2C52.5%5D%2C%5B13.41%2C52.51%5D%2C%5B13.4%2C52.51%5D%2C%5B13.4%2C52.5%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Bounds%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4%2C52.5%5D%2C%5B13.41%2C52.5%5D%2C%5B13.4%2C52.51%5D%2C%5B13.4%2C52.5%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Garden%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.405%2C52.505%5D%2C%22type%22%3A%22Point%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Center%20of%20bounds%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
+[Open the bounds, garden, and center on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4%2C52.5%5D%2C%5B13.41%2C52.5%5D%2C%5B13.41%2C52.51%5D%2C%5B13.4%2C52.51%5D%2C%5B13.4%2C52.5%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Bounds%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4%2C52.5%5D%2C%5B13.41%2C52.5%5D%2C%5B13.4%2C52.51%5D%2C%5B13.4%2C52.5%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Garden%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.405%2C52.505%5D%2C%22type%22%3A%22Point%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Center%20of%20bounds%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D) (use a new tab)
 
 `BoundingBox.contains` understands a box with west greater than east as crossing
 the antimeridian. Bounds derived from coordinates with `bbox()` use minimum and
@@ -87,7 +87,7 @@ false
 true
 ```
 
-[Open the point in the hole on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4%2C52.5%5D%2C%5B13.403%2C52.5%5D%2C%5B13.403%2C52.503%5D%2C%5B13.4%2C52.503%5D%2C%5B13.4%2C52.5%5D%5D%2C%5B%5B13.401%2C52.501%5D%2C%5B13.401%2C52.502%5D%2C%5B13.402%2C52.502%5D%2C%5B13.402%2C52.501%5D%2C%5B13.401%2C52.501%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.4015%2C52.5015%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
+[Open the point in the hole on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4%2C52.5%5D%2C%5B13.403%2C52.5%5D%2C%5B13.403%2C52.503%5D%2C%5B13.4%2C52.503%5D%2C%5B13.4%2C52.5%5D%5D%2C%5B%5B13.401%2C52.501%5D%2C%5B13.401%2C52.502%5D%2C%5B13.402%2C52.502%5D%2C%5B13.402%2C52.501%5D%2C%5B13.401%2C52.501%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.4015%2C52.5015%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D) (use a new tab)
 
 ## Intersection
 
@@ -112,4 +112,4 @@ listOf(westToEast, southToNorth).asFeatureCollection()
 true
 ```
 
-[Open the intersecting lines on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B13.37%2C52.51%5D%2C%5B13.39%2C52.51%5D%5D%2C%22type%22%3A%22LineString%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B13.38%2C52.5%5D%2C%5B13.38%2C52.52%5D%5D%2C%22type%22%3A%22LineString%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
+[Open the intersecting lines on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B13.37%2C52.51%5D%2C%5B13.39%2C52.51%5D%5D%2C%22type%22%3A%22LineString%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B13.38%2C52.5%5D%2C%5B13.38%2C52.52%5D%5D%2C%22type%22%3A%22LineString%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D) (use a new tab)
