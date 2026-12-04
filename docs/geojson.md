@@ -34,7 +34,7 @@ collection
 ```
 
 ```geojson
-{"features":[{"geometry":{"coordinates":[[13.3777,52.51627],[13.36907,52.52493]],"type":"LineString"},"properties":{"title":"Gate to station","mode":"walking"},"type":"Feature"},{"geometry":{"coordinates":[13.3777,52.51627],"type":"Point"},"properties":null,"type":"Feature"}],"type":"FeatureCollection"}
+{"features":[{"geometry":{"coordinates":[[13.3777,52.51627],[13.36907,52.52493]],"type":"LineString"},"properties":{"title":"Gate to station","mode":"walking"},"type":"Feature"},{"geometry":{"coordinates":[13.3777,52.51627],"type":"Point"},"type":"Feature"}],"type":"FeatureCollection"}
 ```
 
 [Open the line and its starting point on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B13.3777%2C52.51627%5D%2C%5B13.36907%2C52.52493%5D%5D%2C%22type%22%3A%22LineString%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Gate%20to%20station%22%2C%22mode%22%3A%22walking%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.3777%2C52.51627%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
@@ -62,7 +62,7 @@ polygon(
 ```
 
 ```geojson
-{"features":[{"geometry":{"coordinates":[[[13.4,52.5],[13.403,52.5],[13.403,52.503],[13.4,52.503],[13.4,52.5]],[[13.401,52.501],[13.401,52.502],[13.402,52.502],[13.402,52.501],[13.401,52.501]]],"type":"Polygon"},"properties":null,"type":"Feature"}],"type":"FeatureCollection"}
+{"features":[{"geometry":{"coordinates":[[[13.4,52.5],[13.403,52.5],[13.403,52.503],[13.4,52.503],[13.4,52.5]],[[13.401,52.501],[13.401,52.502],[13.402,52.502],[13.402,52.501],[13.401,52.501]]],"type":"Polygon"},"type":"Feature"}],"type":"FeatureCollection"}
 ```
 
 [Open the polygon and courtyard on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4%2C52.5%5D%2C%5B13.403%2C52.5%5D%2C%5B13.403%2C52.503%5D%2C%5B13.4%2C52.503%5D%2C%5B13.4%2C52.5%5D%5D%2C%5B%5B13.401%2C52.501%5D%2C%5B13.401%2C52.502%5D%2C%5B13.402%2C52.502%5D%2C%5B13.402%2C52.501%5D%2C%5B13.401%2C52.501%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
@@ -88,7 +88,7 @@ Json.decodeFromString<Geometry>(json)
 ```
 
 ```geojson
-{"features":[{"geometry":{"coordinates":[13.3777,52.51627],"type":"Point"},"properties":null,"type":"Feature"}],"type":"FeatureCollection"}
+{"features":[{"geometry":{"coordinates":[13.3777,52.51627],"type":"Point"},"type":"Feature"}],"type":"FeatureCollection"}
 ```
 
 [Open the decoded point on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.3777%2C52.51627%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
@@ -109,7 +109,7 @@ true
 ```
 
 ```geojson
-{"features":[{"geometry":{"coordinates":[13.3777,52.51627],"type":"Point"},"properties":null,"type":"Feature"}],"type":"FeatureCollection"}
+{"features":[{"geometry":{"coordinates":[13.3777,52.51627],"type":"Point"},"type":"Feature"}],"type":"FeatureCollection"}
 ```
 
 [Open the point on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.3777%2C52.51627%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)

@@ -29,7 +29,7 @@ listOf(tile.bbox.toGeometry(), gate.geometry()).asFeatureCollection()
 ```
 
 ```geojson
-{"features":[{"geometry":{"coordinates":[[[13.359375,52.509535],[13.40332,52.509535],[13.40332,52.536273],[13.359375,52.536273],[13.359375,52.509535]]],"type":"Polygon"},"properties":null,"type":"Feature"},{"geometry":{"coordinates":[13.3777,52.51627],"type":"Point"},"properties":null,"type":"Feature"}],"type":"FeatureCollection"}
+{"features":[{"geometry":{"coordinates":[[[13.359375,52.509535],[13.40332,52.509535],[13.40332,52.536273],[13.359375,52.536273],[13.359375,52.509535]]],"type":"Polygon"},"type":"Feature"},{"geometry":{"coordinates":[13.3777,52.51627],"type":"Point"},"type":"Feature"}],"type":"FeatureCollection"}
 ```
 
 [Open the tile bounds and point on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.359375%2C52.509535%5D%2C%5B13.40332%2C52.509535%5D%2C%5B13.40332%2C52.536273%5D%2C%5B13.359375%2C52.536273%5D%2C%5B13.359375%2C52.509535%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.3777%2C52.51627%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
@@ -84,7 +84,7 @@ tiles.map { it.bbox.toGeometry() }.asFeatureCollection()
 ```
 
 ```geojson
-{"features":[{"geometry":{"coordinates":[[[13.31543,52.509535],[13.359375,52.509535],[13.359375,52.536273],[13.31543,52.536273],[13.31543,52.509535]]],"type":"Polygon"},"properties":null,"type":"Feature"},{"geometry":{"coordinates":[[[13.359375,52.509535],[13.40332,52.509535],[13.40332,52.536273],[13.359375,52.536273],[13.359375,52.509535]]],"type":"Polygon"},"properties":null,"type":"Feature"}],"type":"FeatureCollection"}
+{"features":[{"geometry":{"coordinates":[[[13.31543,52.509535],[13.359375,52.509535],[13.359375,52.536273],[13.31543,52.536273],[13.31543,52.509535]]],"type":"Polygon"},"type":"Feature"},{"geometry":{"coordinates":[[[13.359375,52.509535],[13.40332,52.509535],[13.40332,52.536273],[13.359375,52.536273],[13.359375,52.509535]]],"type":"Polygon"},"type":"Feature"}],"type":"FeatureCollection"}
 ```
 
 [Open the viewport tiles on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.31543%2C52.509535%5D%2C%5B13.359375%2C52.509535%5D%2C%5B13.359375%2C52.536273%5D%2C%5B13.31543%2C52.536273%5D%2C%5B13.31543%2C52.509535%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.359375%2C52.509535%5D%2C%5B13.40332%2C52.509535%5D%2C%5B13.40332%2C52.536273%5D%2C%5B13.359375%2C52.536273%5D%2C%5B13.359375%2C52.509535%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)

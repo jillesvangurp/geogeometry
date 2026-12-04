@@ -8,6 +8,7 @@ import com.jillesvangurp.kotlin4example.Kotlin4Example
 internal fun Kotlin4Example.geohashes() {
     +"Use geohash prefixes to group locations by cell, or cover a search area with cells to narrow a database query before checking the original geometry."
     +"These examples use `com.jillesvangurp.geo.GeoHashUtils` and `com.jillesvangurp.geojson.*`."
+    +"The colors described on this page refer to geojson.io. GitHub renders the embedded maps in its default colors."
     section("Encode a position and decode a cell") {
         +"""
             A geohash is a base-32 identifier for a rectangle. More characters identify a

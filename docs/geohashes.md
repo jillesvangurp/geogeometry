@@ -8,6 +8,8 @@ Use geohash prefixes to group locations by cell, or cover a search area with cel
 
 These examples use `com.jillesvangurp.geo.GeoHashUtils` and `com.jillesvangurp.geojson.*`.
 
+The colors described on this page refer to geojson.io. GitHub renders the embedded maps in its default colors.
+
 ## Encode a position and decode a cell
 
 A geohash is a base-32 identifier for a rectangle. More characters identify a

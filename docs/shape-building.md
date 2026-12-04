@@ -8,6 +8,8 @@ Draw a radius around a site, turn a cluster of observations into an outline, or 
 
 These examples use `com.jillesvangurp.geo.GeoGeometry`, `com.jillesvangurp.geo.calculateConcaveHull`, and `com.jillesvangurp.geojson.*`.
 
+The colors described on this page refer to geojson.io. GitHub renders the embedded maps in its default colors.
+
 ## Approximate a circle or rectangle
 
 GeoJSON has no circle type. `circle2polygon` returns a closed polygon with a

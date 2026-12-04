@@ -59,7 +59,7 @@ listOf(path.lineStringGeometry(), point.geometry()).asFeatureCollection()
 ```
 
 ```geojson
-{"features":[{"geometry":{"coordinates":[[13.37,52.51],[13.38,52.52]],"type":"LineString"},"properties":null,"type":"Feature"},{"geometry":{"coordinates":[13.38,52.51],"type":"Point"},"properties":null,"type":"Feature"}],"type":"FeatureCollection"}
+{"features":[{"geometry":{"coordinates":[[13.37,52.51],[13.38,52.52]],"type":"LineString"},"type":"Feature"},{"geometry":{"coordinates":[13.38,52.51],"type":"Point"},"type":"Feature"}],"type":"FeatureCollection"}
 ```
 
 [Open the path and sample point on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B13.37%2C52.51%5D%2C%5B13.38%2C52.52%5D%5D%2C%22type%22%3A%22LineString%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.38%2C52.51%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
@@ -87,7 +87,7 @@ plot
 ```
 
 ```geojson
-{"features":[{"geometry":{"coordinates":[[[13.4,52.5],[13.41,52.5],[13.41,52.51],[13.4,52.51],[13.4,52.5]]],"type":"Polygon"},"properties":null,"type":"Feature"}],"type":"FeatureCollection"}
+{"features":[{"geometry":{"coordinates":[[[13.4,52.5],[13.41,52.5],[13.41,52.51],[13.4,52.51],[13.4,52.5]]],"type":"Polygon"},"type":"Feature"}],"type":"FeatureCollection"}
 ```
 
 [Open the measured plot on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4%2C52.5%5D%2C%5B13.41%2C52.5%5D%2C%5B13.41%2C52.51%5D%2C%5B13.4%2C52.51%5D%2C%5B13.4%2C52.5%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)

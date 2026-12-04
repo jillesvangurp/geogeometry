@@ -21,7 +21,7 @@ listOf(original, moved).toFeatureCollection()
 ```
 
 ```geojson
-{"features":[{"geometry":{"coordinates":[13.378,52.516],"type":"Point"},"properties":null,"type":"Feature"},{"geometry":{"coordinates":[13.378591,52.51618],"type":"Point"},"properties":null,"type":"Feature"}],"type":"FeatureCollection"}
+{"features":[{"geometry":{"coordinates":[13.378,52.516],"type":"Point"},"type":"Feature"},{"geometry":{"coordinates":[13.378591,52.51618],"type":"Point"},"type":"Feature"}],"type":"FeatureCollection"}
 ```
 
 [Open the original and moved point on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.378%2C52.516%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.378591%2C52.51618%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)

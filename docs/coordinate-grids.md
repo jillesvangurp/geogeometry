@@ -31,7 +31,7 @@ UTM: 33U
 ```
 
 ```geojson
-{"features":[{"geometry":{"coordinates":[13.3777,52.51627],"type":"Point"},"properties":null,"type":"Feature"}],"type":"FeatureCollection"}
+{"features":[{"geometry":{"coordinates":[13.3777,52.51627],"type":"Point"},"type":"Feature"}],"type":"FeatureCollection"}
 ```
 
 [Open the point converted back from UTM on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.3777%2C52.51627%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
@@ -53,7 +53,7 @@ true
 ```
 
 ```geojson
-{"features":[{"geometry":{"coordinates":[15.0,84.5],"type":"Point"},"properties":null,"type":"Feature"}],"type":"FeatureCollection"}
+{"features":[{"geometry":{"coordinates":[15.0,84.5],"type":"Point"},"type":"Feature"}],"type":"FeatureCollection"}
 ```
 
 [Open the point converted back from UPS on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B15.0%2C84.5%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
@@ -70,7 +70,7 @@ requireNotNull(utm).toPointCoordinates().geometry()
 ```
 
 ```geojson
-{"features":[{"geometry":{"coordinates":[13.377703,52.516274],"type":"Point"},"properties":null,"type":"Feature"}],"type":"FeatureCollection"}
+{"features":[{"geometry":{"coordinates":[13.377703,52.516274],"type":"Point"},"type":"Feature"}],"type":"FeatureCollection"}
 ```
 
 [Open the parsed UTM position on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.377703%2C52.516274%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
@@ -103,7 +103,7 @@ listOf(gate, restored).toFeatureCollection()
 ```
 
 ```geojson
-{"features":[{"geometry":{"coordinates":[13.3777,52.51627],"type":"Point"},"properties":null,"type":"Feature"},{"geometry":{"coordinates":[13.377589,52.516191],"type":"Point"},"properties":null,"type":"Feature"}],"type":"FeatureCollection"}
+{"features":[{"geometry":{"coordinates":[13.3777,52.51627],"type":"Point"},"type":"Feature"},{"geometry":{"coordinates":[13.377589,52.516191],"type":"Point"},"type":"Feature"}],"type":"FeatureCollection"}
 ```
 
 [Open the original and decoded grid positions on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.3777%2C52.51627%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.377589%2C52.516191%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
