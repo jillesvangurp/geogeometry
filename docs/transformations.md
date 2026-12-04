@@ -20,7 +20,11 @@ val moved = GeoGeometry.translate(original, xMeters = 40.0, yMeters = 20.0)
 listOf(original, moved).toFeatureCollection()
 ```
 
-[Open the original and moved point on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.378%2C52.516%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.378591%2C52.51618%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D) (use a new tab)
+```geojson
+{"features":[{"geometry":{"coordinates":[13.378,52.516],"type":"Point"},"properties":null,"type":"Feature"},{"geometry":{"coordinates":[13.378591,52.51618],"type":"Point"},"properties":null,"type":"Feature"}],"type":"FeatureCollection"}
+```
+
+[Open the original and moved point on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.378%2C52.516%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.378591%2C52.51618%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
 
 Translation uses a spherical approximation. Use it for small offsets away from the poles. Check the returned longitude and latitude when an offset may cross ±180° or ±90°.
 
@@ -48,7 +52,11 @@ FeatureCollection(
 )
 ```
 
-[Open the original and adjusted footprints on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.378%2C52.516%5D%2C%5B13.379%2C52.516%5D%2C%5B13.379%2C52.5164%5D%2C%5B13.378%2C52.5164%5D%2C%5B13.378%2C52.516%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Original%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.378266%2C52.516209%5D%2C%5B13.379399%2C52.51653%5D%2C%5B13.379177%2C52.516821%5D%2C%5B13.378044%2C52.516499%5D%2C%5B13.378266%2C52.516209%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Adjusted%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D) (use a new tab)
+```geojson
+{"features":[{"geometry":{"coordinates":[[[13.378,52.516],[13.379,52.516],[13.379,52.5164],[13.378,52.5164],[13.378,52.516]]],"type":"Polygon"},"properties":{"title":"Original"},"type":"Feature"},{"geometry":{"coordinates":[[[13.378266,52.516209],[13.379399,52.51653],[13.379177,52.516821],[13.378044,52.516499],[13.378266,52.516209]]],"type":"Polygon"},"properties":{"title":"Adjusted"},"type":"Feature"}],"type":"FeatureCollection"}
+```
+
+[Open the original and adjusted footprints on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.378%2C52.516%5D%2C%5B13.379%2C52.516%5D%2C%5B13.379%2C52.5164%5D%2C%5B13.378%2C52.5164%5D%2C%5B13.378%2C52.516%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Original%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.378266%2C52.516209%5D%2C%5B13.379399%2C52.51653%5D%2C%5B13.379177%2C52.516821%5D%2C%5B13.378044%2C52.516499%5D%2C%5B13.378266%2C52.516209%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Adjusted%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
 
 These operations work on individual vertices and suit small footprints.
 Scaling uses a center per coordinate sequence, so holes can move relative

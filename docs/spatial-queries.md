@@ -36,7 +36,11 @@ FeatureCollection(
 true
 ```
 
-[Open the bounds, garden, and center on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4%2C52.5%5D%2C%5B13.41%2C52.5%5D%2C%5B13.41%2C52.51%5D%2C%5B13.4%2C52.51%5D%2C%5B13.4%2C52.5%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Bounds%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4%2C52.5%5D%2C%5B13.41%2C52.5%5D%2C%5B13.4%2C52.51%5D%2C%5B13.4%2C52.5%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Garden%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.405%2C52.505%5D%2C%22type%22%3A%22Point%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Center%20of%20bounds%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D) (use a new tab)
+```geojson
+{"features":[{"geometry":{"coordinates":[[[13.4,52.5],[13.41,52.5],[13.41,52.51],[13.4,52.51],[13.4,52.5]]],"type":"Polygon"},"properties":{"title":"Bounds"},"type":"Feature"},{"geometry":{"coordinates":[[[13.4,52.5],[13.41,52.5],[13.4,52.51],[13.4,52.5]]],"type":"Polygon"},"properties":{"title":"Garden"},"type":"Feature"},{"geometry":{"coordinates":[13.405,52.505],"type":"Point"},"properties":{"title":"Center of bounds"},"type":"Feature"}],"type":"FeatureCollection"}
+```
+
+[Open the bounds, garden, and center on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4%2C52.5%5D%2C%5B13.41%2C52.5%5D%2C%5B13.41%2C52.51%5D%2C%5B13.4%2C52.51%5D%2C%5B13.4%2C52.5%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Bounds%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4%2C52.5%5D%2C%5B13.41%2C52.5%5D%2C%5B13.4%2C52.51%5D%2C%5B13.4%2C52.5%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Garden%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.405%2C52.505%5D%2C%22type%22%3A%22Point%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Center%20of%20bounds%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
 
 `BoundingBox.contains` understands a box with west greater than east as crossing
 the antimeridian. Bounds derived from coordinates with `bbox()` use minimum and
@@ -87,7 +91,11 @@ false
 true
 ```
 
-[Open the point in the hole on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4%2C52.5%5D%2C%5B13.403%2C52.5%5D%2C%5B13.403%2C52.503%5D%2C%5B13.4%2C52.503%5D%2C%5B13.4%2C52.5%5D%5D%2C%5B%5B13.401%2C52.501%5D%2C%5B13.401%2C52.502%5D%2C%5B13.402%2C52.502%5D%2C%5B13.402%2C52.501%5D%2C%5B13.401%2C52.501%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.4015%2C52.5015%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D) (use a new tab)
+```geojson
+{"features":[{"geometry":{"coordinates":[[[13.4,52.5],[13.403,52.5],[13.403,52.503],[13.4,52.503],[13.4,52.5]],[[13.401,52.501],[13.401,52.502],[13.402,52.502],[13.402,52.501],[13.401,52.501]]],"type":"Polygon"},"properties":null,"type":"Feature"},{"geometry":{"coordinates":[13.4015,52.5015],"type":"Point"},"properties":null,"type":"Feature"}],"type":"FeatureCollection"}
+```
+
+[Open the point in the hole on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4%2C52.5%5D%2C%5B13.403%2C52.5%5D%2C%5B13.403%2C52.503%5D%2C%5B13.4%2C52.503%5D%2C%5B13.4%2C52.5%5D%5D%2C%5B%5B13.401%2C52.501%5D%2C%5B13.401%2C52.502%5D%2C%5B13.402%2C52.502%5D%2C%5B13.402%2C52.501%5D%2C%5B13.401%2C52.501%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.4015%2C52.5015%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
 
 ## Intersection
 
@@ -112,4 +120,8 @@ listOf(westToEast, southToNorth).asFeatureCollection()
 true
 ```
 
-[Open the intersecting lines on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B13.37%2C52.51%5D%2C%5B13.39%2C52.51%5D%5D%2C%22type%22%3A%22LineString%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B13.38%2C52.5%5D%2C%5B13.38%2C52.52%5D%5D%2C%22type%22%3A%22LineString%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D) (use a new tab)
+```geojson
+{"features":[{"geometry":{"coordinates":[[13.37,52.51],[13.39,52.51]],"type":"LineString"},"properties":null,"type":"Feature"},{"geometry":{"coordinates":[[13.38,52.5],[13.38,52.52]],"type":"LineString"},"properties":null,"type":"Feature"}],"type":"FeatureCollection"}
+```
+
+[Open the intersecting lines on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B13.37%2C52.51%5D%2C%5B13.39%2C52.51%5D%5D%2C%22type%22%3A%22LineString%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B13.38%2C52.5%5D%2C%5B13.38%2C52.52%5D%5D%2C%22type%22%3A%22LineString%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)

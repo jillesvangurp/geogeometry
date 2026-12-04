@@ -4,7 +4,7 @@
 
 Start by creating a point, or go straight to the topic you need. The examples show how to draw map features, test geofences, and index locations for search.
 
-Each map link carries the data for one example. Right-click or long-press the link and open it in a new tab. If you reuse a tab, geojson.io adds the new example to the features already on the map.
+On GitHub each embedded map shows one example. To edit a map in geojson.io, open its link from a fresh tab. Reusing an existing geojson.io tab adds the data to the features already on that map.
 
 - [Getting started](getting-started.md). Install the library and create your first point.
 - [GeoJSON](geojson.md). Build geometries, attach properties, and read and write GeoJSON.
