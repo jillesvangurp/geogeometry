@@ -45,10 +45,11 @@ import com.jillesvangurp.geojson.longitude
 import kotlin.math.*
 
 /**
- * Outcome of the vicenty algorithm.
- * distance is the distance in meter
- * initialBearing is the initial bearing, or forward azimuth (in reference to North point), in degrees
- * finalBearing is the final bearing (in direction p1→p2), in degrees
+ * The result of [vincenty].
+ *
+ * @property distance distance in meters
+ * @property initialBearing departure bearing in degrees clockwise from north
+ * @property finalBearing arrival bearing in the direction of travel, clockwise from north
  */
 data class Vincenty(
     val distance: Double = 0.0,
@@ -64,10 +65,12 @@ private const val EARTH_RADIUS = 6356752.314245 // official radius
 private const val RADIUS_AT_EQUATOR: Double = 6378137.0 // radius at equator
 
 /**
- * Calculate distance in meters, initial bearing and final bearing using the Vicenty algorithm.
+ * Estimates the distance and bearings between two WGS 84 positions on the ellipsoid.
  *
- * This provides better accuracy than Haversine as it takes into account the flattening of the earth. Note, this
- * is still an approximation of course. Over short distances, there should not be any difference.
+ * [Vincenty's paper](https://www.ngs.noaa.gov/PUBS_LIB/inverse.pdf)
+ *
+ * @throws IllegalStateException if the iteration fails to converge, which can occur for
+ * nearly antipodal positions.
  */
 fun vincenty(p1: PointCoordinates, p2: PointCoordinates): Vincenty {
     val lon1Rad: Double = toRadians(p1.longitude)

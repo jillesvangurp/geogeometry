@@ -2,10 +2,12 @@
 junit = "6.1.3"
 kotest = "6.2.6"
 kotlin = "2.4.21"
+kotlin4example = "1.1.9"
 kotlinx-serialization = "1.12.0"
 serialization-extensions = "1.2.1"
 
 [libraries]
+kotlin4example = { module = "com.github.jillesvangurp:kotlin4example", version.ref = "kotlin4example" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
 kotest-assertions-core = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }
 kotlinx-serialization-cbor = { module = "org.jetbrains.kotlinx:kotlinx-serialization-cbor", version.ref = "kotlinx-serialization" }

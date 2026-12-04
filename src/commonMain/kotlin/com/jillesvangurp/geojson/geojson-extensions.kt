@@ -2,6 +2,7 @@ package com.jillesvangurp.geojson
 
 import com.jillesvangurp.geo.GeoGeometry
 
+/** Returns the midpoint of the minimum and maximum longitude and latitude. */
 fun LineStringCoordinates.centroid(): DoubleArray {
     var minLon = 180.0
     var maxLon = -180.0
@@ -22,6 +23,10 @@ fun LineStringCoordinates.centroid(): DoubleArray {
 fun PolygonCoordinates.centroid() = this[0].centroid()
 fun MultiPolygonCoordinates.centroid() = this.map { it.centroid() }.toTypedArray().centroid()
 
+/**
+ * Returns a reference point for local geometries based on coordinate bounds.
+ * The calculation uses exterior rings and combines component centers without area weighting.
+ */
 fun Geometry.centroid(): PointCoordinates = centroidOrNull()
 
 fun Geometry.centroidOrNull(): PointCoordinates = when (this) {

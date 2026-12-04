@@ -68,18 +68,15 @@ class GeoGeometry {
 
 
         /**
-         * @param pointCoordinates point
-         * @return bounding box that contains the point as a double array of
-         * [lat,lat,lon,lon}
+         * Returns the bounds of the point in `[west, south, east, north]` order.
          */
         fun boundingBox(pointCoordinates: PointCoordinates): BoundingBox {
             return doubleArrayOf(pointCoordinates.longitude, pointCoordinates.latitude, pointCoordinates.longitude, pointCoordinates.latitude)
         }
 
         /**
-         * @param points line
-         * @return bounding box that contains the lineString as a double array of
-         * [minLat,maxLat,minLon,maxLon}
+         * Returns the bounds of a nonempty point sequence in `[west, south, east, north]` order.
+         * Longitude uses raw minima and maxima, which may span most of the world for dateline-crossing inputs.
          */
         fun boundingBox(points: MultiPointCoordinates): BoundingBox {
             var southLat = Int.MAX_VALUE.toDouble()
@@ -99,9 +96,8 @@ class GeoGeometry {
         }
 
         /**
-         * @param polygonCoordinates 3d polygon array
-         * @return bounding box that contains the polygon as a double array of
-         * [minLat,maxLat,minLon,maxLon}
+         * Returns the bounds of the polygon's rings in `[west, south, east, north]` order.
+         * Longitude uses raw minima and maxima, which may span most of the world for dateline-crossing inputs.
          */
         fun boundingBox(polygonCoordinates: PolygonCoordinates): BoundingBox {
             var westLon = Int.MAX_VALUE.toDouble()
@@ -119,13 +115,12 @@ class GeoGeometry {
                 }
             }
             val bbox = doubleArrayOf(westLon, southLat, eastLon, northLat)
-            return bbox // return doubleArrayOf(southLat, northLat, westLon, eastLon)
+            return bbox
         }
 
         /**
-         * @param multiPolygonCoordinates 4d multipolygon array
-         * @return bounding box that contains the multiPolygon as a double array of
-         * [minLat,maxLat,minLon,maxLon}
+         * Returns the bounds of the multipolygon's rings in `[west, south, east, north]` order.
+         * Longitude uses raw minima and maxima, which may span most of the world for dateline-crossing inputs.
          */
         fun boundingBox(multiPolygonCoordinates: MultiPolygonCoordinates): BoundingBox {
             var southLat = Int.MAX_VALUE.toDouble()
@@ -143,7 +138,7 @@ class GeoGeometry {
                 }
             }
             val bbox = doubleArrayOf(westLon, southLat, eastLon, northLat)
-            return bbox // return doubleArrayOf(southLat, northLat, westLon, eastLon)
+            return bbox
         }
 
         /**
@@ -503,7 +498,7 @@ class GeoGeometry {
          * @param longitude longitude
          * @param latitudinalMeters distance in meters that the point should be translated along the latitude
          * @param longitudinalMeters distance in meters that the point should be translated along the longitude
-         * @return [maxlat,minlat,maxlon,minlon]
+         * @return the bounds in `[west, south, east, north]` order.
          */
         fun rectangleAroundCentroid(latitude: Double, longitude: Double, latitudinalMeters: Double, longitudinalMeters: Double): DoubleArray {
             validate(latitude, longitude, false)
@@ -587,10 +582,8 @@ class GeoGeometry {
          * Variation of the haversine distance method that takes an array
          * representation of a coordinate.
          *
-         * @param p1
-         * [latitude, longitude]
-         * @param p2
-         * [latitude, longitude]
+         * @param p1 first position in `[longitude, latitude]` order
+         * @param p2 second position in `[longitude, latitude]` order
          * @return the distance in meters
          */
         fun distance(p1: PointCoordinates, p2: PointCoordinates): Double {
@@ -615,18 +608,16 @@ class GeoGeometry {
             equirectangularDistance(p1[1], p1[0], p2[1], p2[0])
 
         /**
-         * Calculate distance in meters using the Vicenty algorithm.
+         * Returns the [Vincenty distance][vincenty] in meters on the WGS 84 ellipsoid.
          *
-         * This provides better accuracy than Haversine as it takes into account the flattening of the earth.
-         * Note, this is still an approximation of course. Over short distances, there should not be any difference.
+         * Nearly antipodal positions can cause the calculation to throw [IllegalStateException].
          */
         fun vicentyDistance(p1: PointCoordinates, p2: PointCoordinates) = vincenty(p1, p2).distance
 
         /**
-         * Calculate distance in meters using the Vicenty algorithm.
+         * Returns the [Vincenty distance][vincenty] in meters on the WGS 84 ellipsoid.
          *
-         * This provides better accuracy than Haversine as it takes into account the flattening of the earth.
-         * Note, this is still an approximation of course. Over short distances, there should not be any difference.
+         * Nearly antipodal positions can cause the calculation to throw [IllegalStateException].
          */
         fun vicentyDistance(lat1: Double, lon1: Double, lat2: Double, lon2: Double) = vicentyDistance(
             doubleArrayOf(lon1, lat1),
@@ -742,9 +733,9 @@ class GeoGeometry {
         }
 
         /**
-         * @param pointCoordinates point
-         * @param polygonCoordinates polygon
-         * @return distance to polygon
+         * Estimates the distance to the polygon's exterior ring in meters.
+         *
+         * Points inside the exterior ring return zero, including points in holes.
          */
         fun distanceToPolygon(pointCoordinates: PointCoordinates, polygonCoordinates: PolygonCoordinates): Double {
             if (polygonCoordinates.isEmpty()) {
@@ -767,16 +758,12 @@ class GeoGeometry {
         }
 
         /**
-         * Simple/naive method for calculating the center of a polygon based on
-         * averaging the latitude and longitude. Better algorithms exist but this
-         * may be good enough for most purposes.
-         * Note, for some polygons, this may actually be located outside the
-         * polygon.
+         * Returns the midpoint of the minimum and maximum longitude and latitude.
          *
-         * @param polygonPoints
-         * polygonPoints points that make up the polygon as arrays of
-         * [longitude,latitude]
-         * @return the average longitude and latitude an array.
+         * The midpoint can lie outside the polygon. For a ring crossing the antimeridian,
+         * the longitude midpoint can be far from the ring.
+         *
+         * @param polygonPoints ring positions in `[longitude, latitude]` order.
          */
         fun polygonCenter(vararg polygonPoints: DoubleArray): DoubleArray {
             var minLon = 180.0
@@ -796,17 +783,13 @@ class GeoGeometry {
         }
 
         /**
-         * Converts a circle to a polygon.
-         * This method does not behave very well very close to the poles because the math gets a little funny there.
+         * Approximates a circle as a polygon with one closed exterior ring.
+         * Use small radii away from the poles.
          *
-         * @param segments
-         * number of segments the polygon should have. The higher this
-         * number, the better of an approximation the polygon is for the
-         * circle.
-         * @param centerLat latitude
-         * @param centerLon longitude
-         * @param radius radius of the circle
-         * @return a linestring polygon
+         * @param segments number of edges, at least three. More segments produce a smoother outline.
+         * @param centerLat latitude in degrees
+         * @param centerLon longitude in degrees
+         * @param radius radius in meters
          */
         fun circle2polygon(segments: Int, centerLat: Double, centerLon: Double, radius: Double): PolygonCoordinates {
             validate(centerLat, centerLon, false)
@@ -860,9 +843,8 @@ class GeoGeometry {
         }
 
         /**
-         * Rotates a [point] around an [anchor] by [degrees]. Returns rotated point.
-         *
-         * Note, rotation is counter clockwise. That's just how the math works. Negate [degrees] for clockwise.
+         * Rotates [point] around [anchor] in a local meter-based approximation.
+         * Positive [degrees] rotate counterclockwise. Use this for points close to the anchor.
          */
         fun rotateAround(anchor: PointCoordinates, point: PointCoordinates, degrees: Double): PointCoordinates {
 
@@ -943,15 +925,10 @@ class GeoGeometry {
         }
 
         /**
-         * Attempts to expand the linearRing by calculating points around each of the polygon points that are translated the
-         * specified amount of meters away. A new polygon is constructed from the resulting point cloud.
+         * Builds a convex hull around vertices offset from the original ring.
+         * The padding is approximate and the convex hull fills any indentations or holes.
          *
-         * Given that the contains algorithm disregards linearRing points as not contained in the polygon, it is useful to
-         * expand the linearRing a little if you do require this.
-         *
-         * @param meters distance
-         * @param points linestring polygon
-         * @return a new linearRing that fully contains the old polygon and is roughly the specified meters wider.
+         * @param meters offset distance in meters
          */
         fun expandPolygon(meters: Double, points: LinearRingCoordinates): LinearRingCoordinates {
             val expanded = Array(points.size * 8) { DoubleArray(0) }
@@ -977,15 +954,10 @@ class GeoGeometry {
         }
 
         /**
-         * Attempts to expand the polygon by calculating points around each of the polygon points that are translated the
-         * specified amount of meters away. A new polygon is constructed from the resulting point cloud.
+         * Builds a convex hull around vertices offset from the original exterior ring.
+         * The padding is approximate and the convex hull fills any indentations or holes.
          *
-         * Given that the contains algorithm disregards polygon points as not contained in the polygon, it is useful to
-         * expand the polygon a little if you do require this.
-         *
-         * @param meters distance
-         * @param points linestring polygon
-         * @return a new polygon that fully contains the old polygon and is roughly the specified meters wider.
+         * @param meters offset distance in meters
          */
         fun expandPolygon(meters: Double, points: PolygonCoordinates): PolygonCoordinates {
             return arrayOf(expandPolygon(meters, points[0]))
@@ -1231,11 +1203,11 @@ class GeoGeometry {
         }
 
         /**
-         * Calculate the approximate area. Like the distance, this is an approximation and you should account for an error
-         * of about half a percent.
+         * Estimates the area of a closed ring using a local planar approximation.
+         * Use small rings away from the antimeridian and poles.
          *
-         * @param polygon linestring
-         * @return approximate area.
+         * @param polygon ring positions in `[longitude, latitude]` order
+         * @return approximate area in square meters.
          */
         fun area(polygon: LinearRingCoordinates): Double {
             if (polygon.size <= 3) throw IllegalArgumentException("polygon should have at least three elements")
@@ -1264,8 +1236,9 @@ class GeoGeometry {
         }
 
         /**
-         * @param bbox bounding box of [lat,lat,lon,lon]
-         * @return the area of the bounding box
+         * Estimates the area of a bounding box in square meters.
+         *
+         * @param bbox bounds in `[west, south, east, north]` order
          */
         fun area(bbox: BoundingBox): Double {
             if (bbox.size != 4) {
@@ -1281,7 +1254,7 @@ class GeoGeometry {
          * polygon and the rest represents the holes.
          *
          * @param polygonCoordinates polygon
-         * @return area covered by the outer polygon
+         * @return approximate area in square meters after subtracting the holes.
          */
         fun area(polygonCoordinates: PolygonCoordinates): Double {
             if (polygonCoordinates.isEmpty()) throw IllegalArgumentException("array should not be empty")
@@ -1296,7 +1269,7 @@ class GeoGeometry {
         /**
          * Calculate area of a multi polygon.
          * @param multiPolygonCoordinates geojson style multi polygon
-         * @return area of the outer polygons
+         * @return the sum of the member polygon areas in square meters. Overlaps are counted twice.
          */
         fun area(multiPolygonCoordinates: MultiPolygonCoordinates): Double {
             var area = 0.0
@@ -1327,14 +1300,12 @@ class GeoGeometry {
         }
 
         /**
-         * Implementation of Douglas Peucker algorithm to simplify multi polygons.
+         * Simplifies the multipolygon's rings with a Douglas–Peucker-style algorithm.
+         * Each ring is simplified separately and may collapse.
          *
-         * Simplifies multi polygon with lots of segments by throwing out in between points with a perpendicular
-         * distance of less than the tolerance (in meters). Implemented using the Douglas Peucker algorithm:
-         * http://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm
-         * @param points multi polygon
-         * @param tolerance tolerance in meters
-         * @return a simpler multi polygon
+         * [Douglas and Peucker's paper](https://doi.org/10.3138/FM57-6770-U75U-7727)
+         *
+         * @param tolerance approximate deviation in meters
          */
         fun simplifyMultiPolygon(
             points: MultiPolygonCoordinates,
@@ -1349,14 +1320,12 @@ class GeoGeometry {
         }
 
         /**
-         * Implementation of Douglas Peucker algorithm to simplify polygons.
+         * Simplifies the polygon's rings with a Douglas–Peucker-style algorithm.
+         * Each ring is simplified separately and may collapse.
          *
-         * Simplifies polygon with lots of segments by throwing out in between points with a perpendicular
-         * distance of less than the tolerance (in meters). Implemented using the Douglas Peucker algorithm:
-         * http://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm
-         * @param points a 3d array with the outer and inner polygons.
-         * @param tolerance tolerance in meters
-         * @return a simpler polygon
+         * [Douglas and Peucker's paper](https://doi.org/10.3138/FM57-6770-U75U-7727)
+         *
+         * @param tolerance approximate deviation in meters
          */
         fun simplifyPolygon(points: PolygonCoordinates, tolerance: Double): PolygonCoordinates {
             val result = Array(points.size) { Array(0) { DoubleArray(0) } }
@@ -1368,14 +1337,12 @@ class GeoGeometry {
         }
 
         /**
-         * Implementation of Douglas Peucker algorithm to simplify lines.
+         * Simplifies the line with a Douglas–Peucker-style algorithm.
+         * The result can omit an endpoint when the input is split.
          *
-         * Simplifies lines and polygons with lots of segments by throwing out in between points with a perpendicular
-         * distance of less than the tolerance (in meters). Implemented using the Douglas Peucker algorithm:
-         * http://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm
-         * @param points a 2d array that may be either a line or a polygon.
-         * @param tolerance tolerance in meters
-         * @return a simpler line
+         * [Douglas and Peucker's paper](https://doi.org/10.3138/FM57-6770-U75U-7727)
+         *
+         * @param tolerance approximate deviation in meters
          */
         fun simplifyLine(points: LinearRingCoordinates, tolerance: Double): LinearRingCoordinates {
             var dmax = 0.0

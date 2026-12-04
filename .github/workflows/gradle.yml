@@ -20,7 +20,7 @@ jobs:
       uses: actions/setup-java@v6.2.0
       with:
         distribution: corretto
-        java-version: 17
+        java-version: 21
         cache: gradle
     - name: Cache konan
       uses: actions/cache@v6.1.0
@@ -31,3 +31,7 @@ jobs:
       run: chmod +x gradlew
     - name: Build with Gradle
       run: ./gradlew assemble jvmTest
+    - name: Check generated documentation
+      run: |
+        git diff --exit-code -- README.md docs/
+        test -z "$(git ls-files --others --exclude-standard -- docs/)"

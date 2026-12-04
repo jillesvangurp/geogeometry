@@ -13,6 +13,10 @@ plugins {
 
 repositories {
     mavenCentral()
+    exclusiveContent {
+        forRepository { maven("https://jitpack.io") }
+        filter { includeModule("com.github.jillesvangurp", "kotlin4example") }
+    }
     maven("https://maven.tryformation.com/releases") {
         content {
             includeGroup("com.jillesvangurp")
@@ -99,6 +103,7 @@ kotlin {
             dependencies {
                 runtimeOnly(libs.junit.jupiter)
                 implementation(kotlin("test-junit"))
+                implementation(libs.kotlin4example)
             }
         }
 
@@ -129,6 +134,12 @@ kotlin {
             }
         }
     }
+}
+
+tasks.named<Test>("jvmTest") {
+    // The documentation test reads the Kotlin source to render snippets and comments.
+    inputs.dir("src/jvmTest/kotlin/com/jillesvangurp/geogeometry/manual")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 tasks.named("iosSimulatorArm64Test") {
