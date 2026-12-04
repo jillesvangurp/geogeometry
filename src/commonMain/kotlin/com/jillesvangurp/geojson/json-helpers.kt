@@ -2,7 +2,7 @@ package com.jillesvangurp.geojson
 
 import com.jillesvangurp.serializationext.DEFAULT_JSON
 
-
+/** Encodes this collection in a geojson.io URL fragment. Intended for small collections. */
 val FeatureCollection.geoJsonIOUrl: Any
     get() {
         return DEFAULT_JSON.encodeToString(this).let { json ->
@@ -10,6 +10,7 @@ val FeatureCollection.geoJsonIOUrl: Any
         }
     }
 
+/** Returns a geojson.io link that opens this geometry as a single-feature collection. */
 val Geometry.geoJsonIOUrl get() = this.asFeatureCollection.geoJsonIOUrl
 
 private const val HEX = "0123456789ABCDEF"

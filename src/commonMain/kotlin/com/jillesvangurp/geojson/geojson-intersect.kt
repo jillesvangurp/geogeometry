@@ -2,6 +2,10 @@ package com.jillesvangurp.geojson
 
 import com.jillesvangurp.geo.GeoGeometry
 
+/**
+ * Tests whether two geometries share a point, including touching edges and vertices.
+ * Uses two-dimensional segment tests. Some polygon comparisons use only exterior rings.
+ */
 fun Geometry.intersects(other: Geometry): Boolean {
     val bbox1 = this.bbox()
     val bbox2 = other.bbox()

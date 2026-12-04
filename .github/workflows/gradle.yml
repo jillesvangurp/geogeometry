@@ -31,3 +31,7 @@ jobs:
       run: chmod +x gradlew
     - name: Build with Gradle
       run: ./gradlew assemble jvmTest
+    - name: Check generated documentation
+      run: |
+        git diff --exit-code -- README.md docs/
+        test -z "$(git ls-files --others --exclude-standard -- docs/)"
