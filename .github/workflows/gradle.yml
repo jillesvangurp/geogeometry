@@ -20,7 +20,7 @@ jobs:
       uses: actions/setup-java@v6.2.0
       with:
         distribution: corretto
-        java-version: 17
+        java-version: 21
         cache: gradle
     - name: Cache konan
       uses: actions/cache@v6.1.0

@@ -28,6 +28,7 @@ internal fun Kotlin4Example.readme() {
         pageLinks("docs/")
     }
     section("Build from source") {
+        +"Use JDK 21 or newer to build and run the test suite. The published JVM library targets Java 11."
         +"Run `./gradlew jvmTest` for the JVM suite or `./gradlew build` for the broader build. The JVM suite runs the manual examples with [kotlin4example](https://github.com/jillesvangurp/kotlin4example) and regenerates this README and the pages in `docs/`. To regenerate them on their own, run `./gradlew jvmTest --tests '*GenerateManualTest' --rerun`."
         +"Edit the [manual sources](src/jvmTest/kotlin/com/jillesvangurp/geogeometry/manual) and commit the regenerated Markdown alongside the source changes."
     }
