@@ -2,6 +2,8 @@
 
 # GeoGeometry manual
 
+Start by creating a point, or go straight to the topic you need. The examples show how to draw map features, test geofences, and index locations for search.
+
 - [Getting started](getting-started.md). Install the library and create your first point.
 - [GeoJSON](geojson.md). Build geometries, attach properties, and read and write GeoJSON.
 - [Distances, bearings, and area](measurements.md). Measure distances to points and paths, or estimate a polygon's area.
@@ -11,3 +13,4 @@
 - [Geohashes](geohashes.md). Encode points, find neighboring cells, and cover shapes for search.
 - [Map tiles and quadkeys](tiles.md). Find a Web Mercator tile and work with its bounds, neighbors, and parents.
 - [UTM, UPS, MGRS, and USNG](coordinate-grids.md). Convert between WGS 84 positions and grid references.
+- [Report bugs and request changes](reporting-issues.md). Find out what to include in a useful GitHub issue.

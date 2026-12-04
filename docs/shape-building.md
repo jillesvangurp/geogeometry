@@ -4,6 +4,8 @@
 
 [Manual](README.md) · [Project README](../README.md)
 
+Draw a radius around a site, turn a cluster of observations into an outline, or simplify a detailed route before drawing it at a lower zoom.
+
 These examples use `com.jillesvangurp.geo.GeoGeometry`, `com.jillesvangurp.geo.calculateConcaveHull`, and `com.jillesvangurp.geojson.*`.
 
 ## Approximate a circle or rectangle

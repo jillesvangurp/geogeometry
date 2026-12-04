@@ -4,6 +4,8 @@
 
 [Manual](README.md) · [Project README](../README.md)
 
+Use tile coordinates to request map imagery for a viewport, cache map data by tile, or group results at different zoom levels.
+
 These examples use `com.jillesvangurp.geo.tiles.*` and `com.jillesvangurp.geojson.*`.
 
 ## Find the tile containing a point

@@ -4,6 +4,8 @@
 
 [Manual](README.md) · [Project README](../README.md)
 
+Use geohash prefixes to group locations by cell, or cover a search area with cells to narrow a database query before checking the original geometry.
+
 These examples use `com.jillesvangurp.geo.GeoHashUtils` and `com.jillesvangurp.geojson.*`.
 
 ## Encode a position and decode a cell

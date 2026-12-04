@@ -6,6 +6,7 @@ import com.jillesvangurp.geojson.*
 import com.jillesvangurp.kotlin4example.Kotlin4Example
 
 internal fun Kotlin4Example.shapeBuilding() {
+    +"Draw a radius around a site, turn a cluster of observations into an outline, or simplify a detailed route before drawing it at a lower zoom."
     +"These examples use `com.jillesvangurp.geo.GeoGeometry`, `com.jillesvangurp.geo.calculateConcaveHull`, and `com.jillesvangurp.geojson.*`."
     section("Approximate a circle or rectangle") {
         +"""

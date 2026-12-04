@@ -4,6 +4,8 @@
 
 [Manual](README.md) · [Project README](../README.md)
 
+Start here if you need to put a pin on a map or read a coordinate from an input field. The examples show how GeoGeometry stores longitude and latitude so you can pass the same point to its other APIs.
+
 Add the FORMATION Maven repository to your Gradle build.
 
 ```kotlin

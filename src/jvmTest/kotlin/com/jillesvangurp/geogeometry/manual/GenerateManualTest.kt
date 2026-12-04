@@ -79,6 +79,12 @@ private val pages = listOf(
         "Convert between WGS 84 positions and grid references.",
         Kotlin4Example::coordinateGrids,
     ),
+    ManualPage(
+        "reporting-issues.md",
+        "Report bugs and request changes",
+        "Find out what to include in a useful GitHub issue.",
+        Kotlin4Example::reportingIssues,
+    ),
 )
 
 class GenerateManualTest {
@@ -86,7 +92,10 @@ class GenerateManualTest {
     fun generateManual() {
         val files = buildMap {
             put("README.md", markdown("GeoGeometry") { readme() })
-            put("docs/README.md", markdown("GeoGeometry manual") { pageLinks("") })
+            put("docs/README.md", markdown("GeoGeometry manual") {
+                +"Start by creating a point, or go straight to the topic you need. The examples show how to draw map features, test geofences, and index locations for search."
+                pageLinks("")
+            })
             pages.forEach { page ->
                 put("docs/${page.file}", markdown(page.title) {
                     +"[Manual](README.md) · [Project README](../README.md)"

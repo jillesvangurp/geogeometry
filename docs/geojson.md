@@ -4,6 +4,8 @@
 
 [Manual](README.md) · [Project README](../README.md)
 
+Use GeoJSON to exchange map data with an API, draw a route or boundary, or attach labels and other properties to features. You can also open a small result in geojson.io to see where it lands.
+
 Use `com.jillesvangurp.geojson.*` for coordinate builders, the GeoJSON model, and its extensions. The model covers Point, MultiPoint, LineString, MultiLineString, Polygon, MultiPolygon, and GeometryCollection.
 
 ```kotlin

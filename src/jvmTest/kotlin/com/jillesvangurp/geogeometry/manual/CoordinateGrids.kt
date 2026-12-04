@@ -6,6 +6,7 @@ import com.jillesvangurp.kotlin4example.Kotlin4Example
 import kotlin.math.roundToInt
 
 internal fun Kotlin4Example.coordinateGrids() {
+    +"Convert field reports and survey data into longitude and latitude for a map, or turn a map position into a grid reference you can share."
     +"These examples use `com.jillesvangurp.geo.*`, `com.jillesvangurp.geojson.*`, and `kotlin.math.roundToInt`."
     section("Convert between WGS 84 and UTM or UPS") {
         +"""

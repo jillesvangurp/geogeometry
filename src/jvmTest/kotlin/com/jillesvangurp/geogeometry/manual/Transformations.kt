@@ -5,6 +5,7 @@ import com.jillesvangurp.geojson.*
 import com.jillesvangurp.kotlin4example.Kotlin4Example
 
 internal fun Kotlin4Example.transformations() {
+    +"Move a footprint into place, rotate a floor plan to match a map, or resize a shape around its center. These operations are designed for local shapes."
     +"These examples use `com.jillesvangurp.geo.GeoGeometry` and `com.jillesvangurp.geojson.*`."
     section("Move a point in meters") {
         +"""

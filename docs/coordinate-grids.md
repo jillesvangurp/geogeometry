@@ -4,6 +4,8 @@
 
 [Manual](README.md) · [Project README](../README.md)
 
+Convert field reports and survey data into longitude and latitude for a map, or turn a map position into a grid reference you can share.
+
 These examples use `com.jillesvangurp.geo.*`, `com.jillesvangurp.geojson.*`, and `kotlin.math.roundToInt`.
 
 ## Convert between WGS 84 and UTM or UPS

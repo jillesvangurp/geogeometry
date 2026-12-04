@@ -5,6 +5,7 @@ import com.jillesvangurp.geojson.*
 import com.jillesvangurp.kotlin4example.Kotlin4Example
 
 internal fun Kotlin4Example.spatialQueries() {
+    +"Use a bounding box to frame a map, a containment test to check whether a position is inside a geofence, or an intersection test to see whether a route crosses a boundary."
     +"These examples use `com.jillesvangurp.geo.GeoGeometry` and `com.jillesvangurp.geojson.*`."
     section("Bounds and center") {
         +"""

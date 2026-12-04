@@ -4,6 +4,8 @@
 
 [Manual](README.md) · [Project README](../README.md)
 
+Move a footprint into place, rotate a floor plan to match a map, or resize a shape around its center. These operations are designed for local shapes.
+
 These examples use `com.jillesvangurp.geo.GeoGeometry` and `com.jillesvangurp.geojson.*`.
 
 ## Move a point in meters

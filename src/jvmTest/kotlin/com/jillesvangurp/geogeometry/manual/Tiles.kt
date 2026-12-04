@@ -8,6 +8,7 @@ import com.jillesvangurp.geojson.*
 import com.jillesvangurp.kotlin4example.Kotlin4Example
 
 internal fun Kotlin4Example.tiles() {
+    +"Use tile coordinates to request map imagery for a viewport, cache map data by tile, or group results at different zoom levels."
     +"These examples use `com.jillesvangurp.geo.tiles.*` and `com.jillesvangurp.geojson.*`."
     section("Find the tile containing a point") {
         +"""

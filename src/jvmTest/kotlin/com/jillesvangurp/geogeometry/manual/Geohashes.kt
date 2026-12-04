@@ -5,6 +5,7 @@ import com.jillesvangurp.geojson.*
 import com.jillesvangurp.kotlin4example.Kotlin4Example
 
 internal fun Kotlin4Example.geohashes() {
+    +"Use geohash prefixes to group locations by cell, or cover a search area with cells to narrow a database query before checking the original geometry."
     +"These examples use `com.jillesvangurp.geo.GeoHashUtils` and `com.jillesvangurp.geojson.*`."
     section("Encode a position and decode a cell") {
         +"""

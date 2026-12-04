@@ -63,6 +63,7 @@ Start with the [manual index](docs/README.md) or go directly to a topic.
 - [Geohashes](docs/geohashes.md). Encode points, find neighboring cells, and cover shapes for search.
 - [Map tiles and quadkeys](docs/tiles.md). Find a Web Mercator tile and work with its bounds, neighbors, and parents.
 - [UTM, UPS, MGRS, and USNG](docs/coordinate-grids.md). Convert between WGS 84 positions and grid references.
+- [Report bugs and request changes](docs/reporting-issues.md). Find out what to include in a useful GitHub issue.
 
 ## Build from source
 

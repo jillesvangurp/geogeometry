@@ -7,6 +7,7 @@ import com.jillesvangurp.kotlin4example.Kotlin4Example
 import kotlin.math.roundToInt
 
 internal fun Kotlin4Example.measurements() {
+    +"Use these functions to show how far away a location is, point an arrow toward a destination, or estimate the area of a site. Choose the calculation based on the inputs and the accuracy you need."
     +"These examples use `com.jillesvangurp.geo.GeoGeometry`, `com.jillesvangurp.geo.vincenty`, `com.jillesvangurp.geojson.*`, and `kotlin.math.roundToInt`."
     section("Distance and bearing between two points") {
         +"""

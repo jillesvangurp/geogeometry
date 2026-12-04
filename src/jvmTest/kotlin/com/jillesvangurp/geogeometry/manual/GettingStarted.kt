@@ -65,6 +65,7 @@ private fun Kotlin4Example.quickStart() {
 }
 
 internal fun Kotlin4Example.gettingStarted() {
+    +"Start here if you need to put a pin on a map or read a coordinate from an input field. The examples show how GeoGeometry stores longitude and latitude so you can pass the same point to its other APIs."
     installation()
     section("Create and read a point") {
         +"Import `com.jillesvangurp.geo.GeoGeometry` and `com.jillesvangurp.geojson.*` for these examples."

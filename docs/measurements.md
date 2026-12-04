@@ -4,6 +4,8 @@
 
 [Manual](README.md) · [Project README](../README.md)
 
+Use these functions to show how far away a location is, point an arrow toward a destination, or estimate the area of a site. Choose the calculation based on the inputs and the accuracy you need.
+
 These examples use `com.jillesvangurp.geo.GeoGeometry`, `com.jillesvangurp.geo.vincenty`, `com.jillesvangurp.geojson.*`, and `kotlin.math.roundToInt`.
 
 ## Distance and bearing between two points
