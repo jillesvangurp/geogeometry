@@ -240,6 +240,17 @@ class TileTest {
     }
 
     @Test
+    fun polarLatitudesStayInTheOutermostTileRows() {
+        for (zoom in 0..Tile.MAX_ZOOM) {
+            val lastRow = (1 shl zoom) - 1
+            coordinateToTile(-90.0, 0.0, zoom).y shouldBe lastRow
+            coordinateToTile(Tile.MIN_LATITUDE, 0.0, zoom).y shouldBe lastRow
+            coordinateToTile(Tile.MAX_LATITUDE, 0.0, zoom).y shouldBe 0
+            coordinateToTile(90.0, 0.0, zoom).y shouldBe 0
+        }
+    }
+
+    @Test
     fun testTilesNearAntimeridian() {
         val zoom = 8
         val left = coordinateToTile(0.0, -179.999, zoom)

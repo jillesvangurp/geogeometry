@@ -223,7 +223,8 @@ data class Tile(val x: Int, val y: Int, val zoom: Int) {
             val n = 1 shl zoom
             val x = (((lon + 180.0) / 360.0 * n) % n).toInt()
             val y =
-                ((1.0 - ln(tan(toRadians(clampedLat)) + 1 / cos(toRadians(clampedLat))) / PI) / 2.0 * n).toInt()
+                ((1.0 - ln(tan(toRadians(clampedLat)) + 1 / cos(toRadians(clampedLat))) / PI) / 2.0 * n)
+                    .toInt().coerceIn(0, n - 1)
             return Tile(x = x, y = y, zoom = zoom)
         }
 
