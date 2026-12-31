@@ -35,8 +35,8 @@ data class Tile(val x: Int, val y: Int, val zoom: Int) {
 
     init {
         require(zoom in 0..MAX_ZOOM) { "zoom should be between 0 and 22" }
-        require(x in 0..maxXY) { "x must be between 0 and $maxXY at $zoom" }
-        require(y in 0..maxXY) { "y must be between 0 and $maxXY at $zoom" }
+        require(x in 0 until maxXY) { "x must be between 0 and ${maxXY - 1} at $zoom" }
+        require(y in 0 until maxXY) { "y must be between 0 and ${maxXY - 1} at $zoom" }
     }
 
     val path by lazy { "$zoom/$x/$y" }
