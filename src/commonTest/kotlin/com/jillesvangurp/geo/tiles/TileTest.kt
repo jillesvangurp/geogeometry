@@ -11,6 +11,7 @@ import com.jillesvangurp.geojson.outerCoordinates
 import com.jillesvangurp.geojson.polygon
 import com.jillesvangurp.geojson.toGeometry
 import io.kotest.assertions.assertSoftly
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeIn
 import io.kotest.matchers.doubles.shouldBeGreaterThan
@@ -237,6 +238,28 @@ class TileTest {
         tile.west shouldBe Tile(maxIndex - 1, maxIndex, zoom)
         tile.north shouldBe Tile(maxIndex, maxIndex - 1, zoom)
         tile.south shouldBe tile // Max zoom, already at bottom
+    }
+
+    @Test
+    fun tileIndicesMustBeWithinTheGrid() {
+        for (zoom in 0..Tile.MAX_ZOOM) {
+            val size = 1 shl zoom
+            val last = size - 1
+            Tile(last, last, zoom).path shouldBe "$zoom/$last/$last"
+            shouldThrow<IllegalArgumentException> { Tile(size, 0, zoom) }
+            shouldThrow<IllegalArgumentException> { Tile(0, size, zoom) }
+        }
+    }
+
+    @Test
+    fun polarLatitudesStayInTheOutermostTileRows() {
+        for (zoom in 0..Tile.MAX_ZOOM) {
+            val lastRow = (1 shl zoom) - 1
+            coordinateToTile(-90.0, 0.0, zoom).y shouldBe lastRow
+            coordinateToTile(Tile.MIN_LATITUDE, 0.0, zoom).y shouldBe lastRow
+            coordinateToTile(Tile.MAX_LATITUDE, 0.0, zoom).y shouldBe 0
+            coordinateToTile(90.0, 0.0, zoom).y shouldBe 0
+        }
     }
 
     @Test
