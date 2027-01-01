@@ -47,6 +47,17 @@ val testCasses = listOf(
         name = "North Cape",
         lonLat(25.783432, 71.169817),
         "35W 456177.242 7896776.959"
+    ),
+    // the widened Svalbard zones, values from GeographicLib GeoConvert and PROJ
+    TestCase(
+        name = "Fram Strait, zone 31X",
+        point = lonLat(4.0, 79.0),
+        utmString = "31X 521300.075 8770156.482",
+    ),
+    TestCase(
+        name = "Barents Sea, zone 37X",
+        point = lonLat(40.0, 75.0),
+        utmString = "37X 528889.175 8323850.335",
     )
 )
 
@@ -263,6 +274,23 @@ class UTMTest {
                     }
                 }
             }
+        }
+    }
+
+    @Test
+    fun shouldKeepZoneCentralMeridianInWidenedSvalbardZones() {
+        // 31X and 37X are wider than 6 degrees but keep the central meridians of zones 31 and 37.
+        // The expected values are from GeographicLib GeoConvert and PROJ.
+        val framStrait = lonLat(4.0, 79.0)
+        val barentsSea = lonLat(40.0, 75.0)
+        assertSoftly {
+            "31 X 521300.075 8770156.482".utmAsWgs84Coordinate!! shouldBeNear framStrait
+            "37 X 528889.175 8323850.335".utmAsWgs84Coordinate!! shouldBeNear barentsSea
+
+            framStrait.toMgrs().mgrs() shouldBe "31XEH2130070156"
+            barentsSea.toMgrs().mgrs() shouldBe "37XED2888923850"
+            "31XEH2130070156".parseMgrs()!!.toPointCoordinate().distanceTo(framStrait) shouldBeLessThan 2.0
+            "37XED2888923850".parseMgrs()!!.toPointCoordinate().distanceTo(barentsSea) shouldBeLessThan 2.0
         }
     }
 
