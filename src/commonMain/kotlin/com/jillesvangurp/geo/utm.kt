@@ -276,23 +276,8 @@ private fun getCentralMeridian(longitudeZone: Int, latitudeZone: Char): Double {
     if (latitudeZone < 'C' || latitudeZone > 'X') {
         return 0.0
     }
-    // X latitude zone exceptions
-    // Svalbard exceptions for 'X' latitude zone (Svalbard)
-    if (latitudeZone == 'X') {
-        when (longitudeZone) {
-            31 -> return toRadians(9.0)
-            33 -> return toRadians(15.0)
-            35 -> return toRadians(27.0)
-            37 -> return toRadians(33.0)
-        }
-    }
-    // V latitude zone exceptions (Norway)
-    if (latitudeZone == 'V') {
-        when (longitudeZone) {
-            31 -> return toRadians(3.0)
-            32 -> return toRadians(9.0)
-        }
-    }
+    // The Norway (V) and Svalbard (X) exceptions only move the zone boundaries.
+    // The central meridian always follows from the zone number.
     return toRadians(((longitudeZone - 1) * 6 - 180 + 3).toDouble())
 }
 
