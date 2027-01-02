@@ -6,15 +6,17 @@ import com.jillesvangurp.geojson.*
 import com.jillesvangurp.kotlin4example.Kotlin4Example
 
 internal fun Kotlin4Example.geohashes() {
-    +"Use geohash prefixes to group locations by cell, or cover a search area with cells to narrow a database query before checking the original geometry."
-    +"These examples use `com.jillesvangurp.geo.GeoHashUtils` and `com.jillesvangurp.geojson.*`."
-    +"The colors described on this page refer to geojson.io. GitHub renders the embedded maps in its default colors."
+    +"A geohash is a base-32 string that identifies a rectangular cell. You can use geohashes to group nearby locations or narrow a database search."
+    imports(
+        "com.jillesvangurp.geo.GeoHashUtils",
+        "com.jillesvangurp.geojson.*",
+    )
     section("Encode a position and decode a cell") {
         +"""
-            A geohash is a base-32 identifier for a rectangle. More characters identify a
-            smaller cell and each prefix identifies a larger parent cell. Two nearby
-            positions on opposite sides of a cell edge may have different prefixes.
-            [Elasticsearch geohash grid reference](https://www.elastic.co/docs/reference/aggregations/search-aggregations-bucket-geohashgrid-aggregation)
+            Choose a length from 1 to 12 characters. Longer hashes identify
+            smaller cells. Each shorter prefix identifies a larger cell containing
+            the original one. Nearby points can have different prefixes if they
+            fall on opposite sides of a cell boundary.
         """
         val cell = example {
             val gate = lonLat(13.37770, 52.51627)
@@ -30,7 +32,7 @@ internal fun Kotlin4Example.geohashes() {
         }
         output(cell)
         val (gate, center, bounds) = requireNotNull(cell.result.getOrThrow())
-        +"Orange marks Brandenburg Gate. Teal shows the cell that contains it and the center returned by `decode`."
+        +"`u33db2m` identifies the cell containing Brandenburg Gate. `decode` returns the center of that cell, so you lose the exact position. `decodeBbox` returns its bounds."
         mapLink(
             "Open the input point and geohash cell",
             FeatureCollection(
@@ -41,26 +43,19 @@ internal fun Kotlin4Example.geohashes() {
                 ),
             ),
         )
-        +"""
-            Encoding supports lengths from 1 to 12, and `decode` returns the cell center.
-            The hash identifies the cell, so it cannot recover the original position.
-            Use `north`, `south`, `east`, and `west` for neighbors, and `subHashes` for
-            the 32 immediate children.
-        """
+        +"Find adjacent cells with `north`, `south`, `east` and `west`. Each cell has 32 children, which you can list with `subHashes`."
         output(example {
-            val hash = GeoHashUtils.encode(gate.latitude, gate.longitude, length = 7)
-            val north = GeoHashUtils.north(hash)
+            val north = GeoHashUtils.north("u33db2m")
             println(north)
             println(GeoHashUtils.subHashes(north).size)
         })
     }
 
-    section("Cover an irregular search area") {
+    section("Find reports inside a polygon") {
         +"""
-            Suppose you want to find reports along a stretch of the Spree in Berlin. The
-            search boundary follows the bend in the river and narrows at its western end.
-            Compare the cells returned with the default settings against the cover that
-            also includes cells along the boundary.
+            Suppose you want reports along a bend in the Spree in Berlin.
+            `geoHashesForPolygon` finds cells inside the search area.
+            Set `includePartial = true` to include cells along the boundary as well.
         """
         val cover = example {
             val surveyArea = polygon(
@@ -83,7 +78,7 @@ internal fun Kotlin4Example.geohashes() {
         output(cover)
         val (surveyArea, defaultCover, boundary) = requireNotNull(cover.result.getOrThrow())
         check(defaultCover.isNotEmpty() && boundary.isNotEmpty())
-        +"The orange line is the search boundary. Teal cells come from the default cover. Purple cells are added by `includePartial = true`."
+        +"With `includePartial = true` the search covers 12 more cells along the boundary. On geojson.io, these extra cells appear in purple."
         mapLink(
             "Open the search boundary and both sets of cells",
             FeatureCollection(
@@ -95,24 +90,17 @@ internal fun Kotlin4Example.geohashes() {
             ),
         )
         +"""
-            Use the broader cover to look up candidate reports, then test each position
-            against the original polygon. `maxLength` caps the number of characters.
-            Results can contain hashes of different lengths, so use prefix matching if
-            you index positions with full-length hashes. Polygon coverage is approximate,
-            especially around holes and narrow regions. Use `geoHashesForMultiPolygon`
-            when the search area has several separate parts.
+            `maxLength` limits the number of characters per hash. The result can
+            include shorter hashes, so search for records whose geohashes **start with**
+            any returned prefix. Then [test each position against the polygon](spatial-queries.md)
+            to discard reports outside the boundary.
         """
-        +"""
-            `geoHashesForLine` and `geoHashesForPath` provide approximate covers for
-            segments and waypoints. For lines, the `width` argument helps choose the
-            geohash length. It is not a buffer radius. Increasing precision can quickly
-            increase work and result size. Polygon coverage rejects vertices above 89.5°
-            north or below 89.5° south. Split dateline-crossing shapes into local pieces
-            before covering them.
-        """
+        +"Coverage is approximate, especially around holes and narrow sections. Use `geoHashesForMultiPolygon` for separate regions. Split shapes at the antimeridian first. Polygon coverage rejects vertices beyond 89.5° north or south."
+        +"For a line or a series of waypoints, use `geoHashesForLine` or `geoHashesForPath`. For lines, `width` helps choose the hash length. It does not set a search radius. Higher precision can produce many more cells."
+        +"See also [Elasticsearch geohash grid aggregation](https://www.elastic.co/docs/reference/aggregations/search-aggregations-bucket-geohashgrid-aggregation)."
     }
-    section("Cover a radius") {
-        +"To look up reports within 400 meters of a site near Alexanderplatz, cover the circle with candidate cells and check their reports by distance. The orange ring shows the circle approximation. Teal shows the cells returned by the cover."
+    section("Find reports within a radius") {
+        +"For a 400 m search near Alexanderplatz, use `geoHashesForCircle` to select candidate cells. Some extend outside the circle, so keep only reports where `site.distanceTo(reportLocation) <= radius`."
         val cover = example {
             val site = lonLat(13.41834, 52.52151)
             val radius = 400.0

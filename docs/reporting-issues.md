@@ -4,24 +4,19 @@
 
 [Manual](README.md) · [Project README](../README.md)
 
-If a calculation gives an unexpected result or an API falls short of what you need, tell us how
-you were using it. We actively use GeoGeometry in our own product at FORMATION, including for
-geofences and aligning indoor maps. Bugs and unhandled edge cases can still show up in real data.
-We aim to respond to bug reports and change requests.
-
-Check whether someone has already reported the same problem or requested the same change. Add missing details to an existing issue or open a new one. [GeoGeometry issues on GitHub](https://github.com/jillesvangurp/geogeometry/issues)
+[Search existing issues](https://github.com/jillesvangurp/geogeometry/issues) first. Add details to a matching issue or [open a new one](https://github.com/jillesvangurp/geogeometry/issues/new).
 
 ## Report a bug
 
-Include enough detail for a maintainer to reproduce the result.
+A small Kotlin example with made-up coordinates is often enough to reproduce a bug. Include the following details.
 
-- The GeoGeometry version and the platform where it happens, such as JVM, JavaScript, or iOS.
-- The function you called and the smallest Kotlin snippet or input geometry that reproduces the problem.
-- The result you expected and the result you got. Include any exception and its stack trace.
-- Relevant details about the input, such as coordinate order, units, a hole in a polygon, or a crossing at ±180° longitude.
+- GeoGeometry version and platform, such as JVM, JavaScript, or iOS.
+- The function call and the smallest input that reproduces the problem.
+- Expected and actual results, including units. If an exception occurred, include the stack trace.
+- Any relevant details about coordinate order, holes in a polygon, or a crossing at ±180° longitude.
 
-A small synthetic geometry is often enough. If you have a reference result from a specification or another tool, include it and state the tolerance you expect.
+If you compared the result with a specification or another tool, link to it and give the tolerance you expect.
 
 ## Request a change
 
-Describe what you are trying to do, where the current API gets in the way, and what outcome would help. If you have an API in mind, include a short example of how you would call it.
+Describe what you want to do and where the current API gets in the way. A short example of the call you would like to write helps explain the change.

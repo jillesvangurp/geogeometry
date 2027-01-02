@@ -6,17 +6,19 @@ import com.jillesvangurp.geojson.*
 import com.jillesvangurp.kotlin4example.Kotlin4Example
 
 internal fun Kotlin4Example.shapeBuilding() {
-    +"Draw a radius around a site, turn a cluster of observations into an outline, or simplify a detailed route before drawing it at a lower zoom."
-    +"These examples use `com.jillesvangurp.geo.GeoGeometry`, `com.jillesvangurp.geo.calculateConcaveHull`, and `com.jillesvangurp.geojson.*`."
-    +"The colors described on this page refer to geojson.io. GitHub renders the embedded maps in its default colors."
-    section("Approximate a circle or rectangle") {
+    +"Use a circle for a search radius, a hull to outline a set of points, or simplification to remove small bends from a track."
+    imports(
+        "com.jillesvangurp.geo.GeoGeometry",
+        "com.jillesvangurp.geo.calculateConcaveHull",
+        "com.jillesvangurp.geojson.*",
+    )
+    section("Draw a circle and a rectangle") {
         +"""
-            GeoJSON has no circle type. `circle2polygon` returns a closed polygon with a
-            radius in meters and at least three segments. More segments give a smoother
-            outline and a larger result. The approximation works best for small circles
-            away from the poles. For a rectangle around a point, use
-            `rectangleAroundCentroid` with the full north–south and east–west dimensions in meters.
+            GeoJSON has no circle type. `circle2polygon` approximates one with
+            straight edges. Here, 16 edges form a circle with a radius of 150 m.
+            Use at least three edges. More edges give a smoother outline.
         """
+        +"`rectangleAroundCentroid` takes the full height and width in meters. The rectangle below is 360 m tall and 420 m wide, so the circle fits inside it."
         val shapes = example {
             val circle = GeoGeometry.circle2polygon(
                 segments = 16, centerLat = 52.516, centerLon = 13.378, radius = 150.0,
@@ -28,7 +30,7 @@ internal fun Kotlin4Example.shapeBuilding() {
             rectangle to circle
         }
         val (rectangle, circle) = requireNotNull(shapes.result.getOrThrow())
-        +"The map shows the rectangle in purple and the circle in teal."
+        +"The circle approximation works best for small radii away from the poles."
         mapLink(
             "Open the circle and rectangle",
             FeatureCollection(
@@ -41,24 +43,21 @@ internal fun Kotlin4Example.shapeBuilding() {
     }
     section("Compare convex and concave hulls") {
         +"""
-            These sample observations trace a survey site with an inlet on its eastern
-            side. Both hulls use the same samples. The convex hull spans the mouth of
-            the inlet, while the concave hull follows the indentation.
+            The survey points trace a site with an inlet on its eastern side.
+            A **convex hull** stretches across the mouth of the inlet. A
+            **concave hull** can follow the shoreline into it.
         """
         +"""
-            `polygonForPoints` builds a convex hull using a monotone-chain algorithm.
-            The outline is like a rubber band stretched around the observations. Use at
-            least three distinct points that are not on one line. The calculation
-            treats longitude and latitude as planar coordinates, so use local data away
-            from the antimeridian and poles.
-            [Andrew's convex hull paper](https://doi.org/10.1016/0020-0190(79)90072-3)
+            `polygonForPoints` uses [Andrew’s monotone chain algorithm](https://doi.org/10.1016/0020-0190(79)90072-3).
+            Give it at least three distinct points that do not all lie on one line.
+            It treats longitude and latitude as flat coordinates, so use local
+            data away from the poles and the antimeridian.
         """
         +"""
-            `calculateConcaveHull` uses a local projection and searches nearby points,
-            starting with `k` neighbors. It can adjust `k` or return a fallback outline.
-            Check that the result encloses the inputs and forms a valid ring before
-            using it as a boundary.
-            [Moreira and Santos's k-nearest-neighbors approach](https://hdl.handle.net/1822/6429)
+            `calculateConcaveHull` starts by considering the `k`
+            [nearest neighbors](https://hdl.handle.net/1822/6429) of each point.
+            It can increase `k` or fall back to another outline. Check that the
+            result forms a valid ring and encloses all your points.
         """
         val survey = example {
             val observations = listOf(
@@ -82,7 +81,7 @@ internal fun Kotlin4Example.shapeBuilding() {
         check(observations.all { concave.contains(it) })
         val convexShape = convex.polygonGeometry().ensureFollowsRightHandSideRule()
         val concaveShape = concave.polygonGeometry().ensureFollowsRightHandSideRule()
-        +"Orange dots mark the observations. The wider purple outline is the convex hull. The teal outline shows the concave hull."
+        +"Here the concave hull encloses every observation and covers over 10% less area. On geojson.io, compare the teal concave hull with the purple convex hull."
         mapLink(
             "Open the survey observations and compare both hulls",
             FeatureCollection(
@@ -93,7 +92,7 @@ internal fun Kotlin4Example.shapeBuilding() {
                 ),
             ),
         )
-        +"To pad an outline, `expandPolygon` builds a convex hull around offset copies of the original vertices. The map shows how the teal result surrounds the orange survey outline and fills the inlet. The padding distance is approximate and any holes are dropped."
+        +"`expandPolygon` builds a convex hull around offset copies of the vertices. Adding about 25 m around the survey site also fills in the inlet. Any holes disappear."
         val expanded = example {
             val padded = GeoGeometry.expandPolygon(meters = 25.0, points = concave)
             padded.polygonGeometry().ensureFollowsRightHandSideRule()
@@ -111,11 +110,9 @@ internal fun Kotlin4Example.shapeBuilding() {
     }
     section("Simplify a line or polygon") {
         +"""
-            `simplifyLine`, `simplifyPolygon`, and `simplifyMultiPolygon` use a
-            Douglas–Peucker-style algorithm with a tolerance in meters. Use them to
-            reduce detail for display. It can drop endpoints when splitting a line and
-            collapse polygon rings, so check the result before using it for routing,
-            containment, or export. [Douglas and Peucker's paper](https://www2.ipcku.kansai-u.ac.jp/~yasumuro/M_InfoMedia/paper/Douglas73.pdf)
+            `simplifyLine` removes small bends using a tolerance in meters.
+            The same [Douglas–Peucker approach](https://www2.ipcku.kansai-u.ac.jp/~yasumuro/M_InfoMedia/paper/Douglas73.pdf)
+            is available for polygons with `simplifyPolygon` and `simplifyMultiPolygon`.
         """
         val simplification = example {
             val path = lineString(
@@ -130,7 +127,7 @@ internal fun Kotlin4Example.shapeBuilding() {
         }
         output(simplification)
         val (original, simplified) = requireNotNull(simplification.result.getOrThrow())
-        +"The sample track through Tiergarten has several small bends. The original is orange and the simplified line is teal."
+        +"At a tolerance of 20 m, this track becomes a single straight segment. Check the result before using it for routing or containment. Simplification can drop endpoints or collapse a polygon ring."
         mapLink(
             "Open the original and simplified route",
             FeatureCollection(

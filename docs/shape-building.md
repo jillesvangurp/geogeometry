@@ -4,19 +4,21 @@
 
 [Manual](README.md) · [Project README](../README.md)
 
-Draw a radius around a site, turn a cluster of observations into an outline, or simplify a detailed route before drawing it at a lower zoom.
+Use a circle for a search radius, a hull to outline a set of points, or simplification to remove small bends from a track.
 
-These examples use `com.jillesvangurp.geo.GeoGeometry`, `com.jillesvangurp.geo.calculateConcaveHull`, and `com.jillesvangurp.geojson.*`.
+```kotlin
+import com.jillesvangurp.geo.GeoGeometry
+import com.jillesvangurp.geo.calculateConcaveHull
+import com.jillesvangurp.geojson.*
+```
 
-The colors described on this page refer to geojson.io. GitHub renders the embedded maps in its default colors.
+## Draw a circle and a rectangle
 
-## Approximate a circle or rectangle
+GeoJSON has no circle type. `circle2polygon` approximates one with
+straight edges. Here, 16 edges form a circle with a radius of 150 m.
+Use at least three edges. More edges give a smoother outline.
 
-GeoJSON has no circle type. `circle2polygon` returns a closed polygon with a
-radius in meters and at least three segments. More segments give a smoother
-outline and a larger result. The approximation works best for small circles
-away from the poles. For a rectangle around a point, use
-`rectangleAroundCentroid` with the full north–south and east–west dimensions in meters.
+`rectangleAroundCentroid` takes the full height and width in meters. The rectangle below is 360 m tall and 420 m wide, so the circle fits inside it.
 
 ```kotlin
 val circle = GeoGeometry.circle2polygon(
@@ -29,7 +31,7 @@ val rectangle = GeoGeometry.rectangleAroundCentroid(
 rectangle to circle
 ```
 
-The map shows the rectangle in purple and the circle in teal.
+The circle approximation works best for small radii away from the poles.
 
 ```geojson
 {"features":[{"geometry":{"coordinates":[[[13.374897,52.514381],[13.381103,52.514381],[13.381103,52.517619],[13.374897,52.517619],[13.374897,52.514381]]],"type":"Polygon"},"properties":{"title":"Rectangle","stroke":"#6d28d9","stroke-width":2.0,"fill":"#6d28d9","fill-opacity":0.0},"type":"Feature"},{"geometry":{"coordinates":[[[13.380217,52.516001],[13.380047,52.516517],[13.379566,52.516955],[13.378846,52.517247],[13.377998,52.517349],[13.37715,52.517246],[13.376431,52.516953],[13.375951,52.516515],[13.375783,52.515999],[13.375953,52.515483],[13.376434,52.515045],[13.377154,52.514753],[13.378002,52.514651],[13.37885,52.514754],[13.379569,52.515047],[13.380049,52.515485],[13.380217,52.516001]]],"type":"Polygon"},"properties":{"title":"Circle","stroke":"#0f766e","stroke-width":2.0,"fill":"#0f766e","fill-opacity":0.15},"type":"Feature"}],"type":"FeatureCollection"}
@@ -39,22 +41,19 @@ The map shows the rectangle in purple and the circle in teal.
 
 ## Compare convex and concave hulls
 
-These sample observations trace a survey site with an inlet on its eastern
-side. Both hulls use the same samples. The convex hull spans the mouth of
-the inlet, while the concave hull follows the indentation.
+The survey points trace a site with an inlet on its eastern side.
+A **convex hull** stretches across the mouth of the inlet. A
+**concave hull** can follow the shoreline into it.
 
-`polygonForPoints` builds a convex hull using a monotone-chain algorithm.
-The outline is like a rubber band stretched around the observations. Use at
-least three distinct points that are not on one line. The calculation
-treats longitude and latitude as planar coordinates, so use local data away
-from the antimeridian and poles.
-[Andrew's convex hull paper](https://doi.org/10.1016/0020-0190(79)90072-3)
+`polygonForPoints` uses [Andrew’s monotone chain algorithm](https://doi.org/10.1016/0020-0190(79)90072-3).
+Give it at least three distinct points that do not all lie on one line.
+It treats longitude and latitude as flat coordinates, so use local
+data away from the poles and the antimeridian.
 
-`calculateConcaveHull` uses a local projection and searches nearby points,
-starting with `k` neighbors. It can adjust `k` or return a fallback outline.
-Check that the result encloses the inputs and forms a valid ring before
-using it as a boundary.
-[Moreira and Santos's k-nearest-neighbors approach](https://hdl.handle.net/1822/6429)
+`calculateConcaveHull` starts by considering the `k`
+[nearest neighbors](https://hdl.handle.net/1822/6429) of each point.
+It can increase `k` or fall back to another outline. Check that the
+result forms a valid ring and encloses all your points.
 
 ```kotlin
 val observations = listOf(
@@ -74,7 +73,7 @@ val concave = polygon(*concaveRing)
 Triple(observations, convex, concave)
 ```
 
-Orange dots mark the observations. The wider purple outline is the convex hull. The teal outline shows the concave hull.
+Here the concave hull encloses every observation and covers over 10% less area. On geojson.io, compare the teal concave hull with the purple convex hull.
 
 ```geojson
 {"features":[{"geometry":{"coordinates":[[[13.4686,52.4986],[13.4687,52.4959],[13.4701,52.4951],[13.4736,52.495],[13.4773,52.4959],[13.4779,52.4972],[13.4766,52.502],[13.4744,52.5026],[13.4715,52.502],[13.4693,52.5008],[13.4686,52.4986]]],"type":"Polygon"},"properties":{"title":"Convex hull","stroke":"#6d28d9","stroke-width":4.0,"fill":"#6d28d9","fill-opacity":0.1},"type":"Feature"},{"geometry":{"coordinates":[[[13.4701,52.4951],[13.4736,52.495],[13.4773,52.4959],[13.4779,52.4972],[13.4756,52.4971],[13.4731,52.4972],[13.4718,52.4981],[13.4727,52.4993],[13.4745,52.5],[13.477,52.5005],[13.4766,52.502],[13.4744,52.5026],[13.4715,52.502],[13.4693,52.5008],[13.4686,52.4986],[13.4687,52.4959],[13.4701,52.4951]]],"type":"Polygon"},"properties":{"title":"Concave hull","stroke":"#0f766e","stroke-width":2.0,"fill":"#0f766e","fill-opacity":0.2},"type":"Feature"},{"geometry":{"coordinates":[[13.4687,52.4959],[13.4701,52.4951],[13.4736,52.495],[13.4773,52.4959],[13.4779,52.4972],[13.4756,52.4971],[13.4731,52.4972],[13.4718,52.4981],[13.4727,52.4993],[13.4745,52.5],[13.477,52.5005],[13.4766,52.502],[13.4744,52.5026],[13.4715,52.502],[13.4693,52.5008],[13.4686,52.4986]],"type":"MultiPoint"},"properties":{"title":"Survey observations","marker-color":"#b45309","marker-size":"small"},"type":"Feature"}],"type":"FeatureCollection"}
@@ -82,7 +81,7 @@ Orange dots mark the observations. The wider purple outline is the convex hull. 
 
 [Open the survey observations and compare both hulls on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4686%2C52.4986%5D%2C%5B13.4687%2C52.4959%5D%2C%5B13.4701%2C52.4951%5D%2C%5B13.4736%2C52.495%5D%2C%5B13.4773%2C52.4959%5D%2C%5B13.4779%2C52.4972%5D%2C%5B13.4766%2C52.502%5D%2C%5B13.4744%2C52.5026%5D%2C%5B13.4715%2C52.502%5D%2C%5B13.4693%2C52.5008%5D%2C%5B13.4686%2C52.4986%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Convex%20hull%22%2C%22stroke%22%3A%22%5Cu00236d28d9%22%2C%22stroke-width%22%3A4.0%2C%22fill%22%3A%22%5Cu00236d28d9%22%2C%22fill-opacity%22%3A0.1%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4701%2C52.4951%5D%2C%5B13.4736%2C52.495%5D%2C%5B13.4773%2C52.4959%5D%2C%5B13.4779%2C52.4972%5D%2C%5B13.4756%2C52.4971%5D%2C%5B13.4731%2C52.4972%5D%2C%5B13.4718%2C52.4981%5D%2C%5B13.4727%2C52.4993%5D%2C%5B13.4745%2C52.5%5D%2C%5B13.477%2C52.5005%5D%2C%5B13.4766%2C52.502%5D%2C%5B13.4744%2C52.5026%5D%2C%5B13.4715%2C52.502%5D%2C%5B13.4693%2C52.5008%5D%2C%5B13.4686%2C52.4986%5D%2C%5B13.4687%2C52.4959%5D%2C%5B13.4701%2C52.4951%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Concave%20hull%22%2C%22stroke%22%3A%22%5Cu00230f766e%22%2C%22stroke-width%22%3A2.0%2C%22fill%22%3A%22%5Cu00230f766e%22%2C%22fill-opacity%22%3A0.2%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B13.4687%2C52.4959%5D%2C%5B13.4701%2C52.4951%5D%2C%5B13.4736%2C52.495%5D%2C%5B13.4773%2C52.4959%5D%2C%5B13.4779%2C52.4972%5D%2C%5B13.4756%2C52.4971%5D%2C%5B13.4731%2C52.4972%5D%2C%5B13.4718%2C52.4981%5D%2C%5B13.4727%2C52.4993%5D%2C%5B13.4745%2C52.5%5D%2C%5B13.477%2C52.5005%5D%2C%5B13.4766%2C52.502%5D%2C%5B13.4744%2C52.5026%5D%2C%5B13.4715%2C52.502%5D%2C%5B13.4693%2C52.5008%5D%2C%5B13.4686%2C52.4986%5D%5D%2C%22type%22%3A%22MultiPoint%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Survey%20observations%22%2C%22marker-color%22%3A%22%5Cu0023b45309%22%2C%22marker-size%22%3A%22small%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
 
-To pad an outline, `expandPolygon` builds a convex hull around offset copies of the original vertices. The map shows how the teal result surrounds the orange survey outline and fills the inlet. The padding distance is approximate and any holes are dropped.
+`expandPolygon` builds a convex hull around offset copies of the vertices. Adding about 25 m around the survey site also fills in the inlet. Any holes disappear.
 
 ```kotlin
 val padded = GeoGeometry.expandPolygon(meters = 25.0, points = concave)
@@ -97,11 +96,9 @@ padded.polygonGeometry().ensureFollowsRightHandSideRule()
 
 ## Simplify a line or polygon
 
-`simplifyLine`, `simplifyPolygon`, and `simplifyMultiPolygon` use a
-Douglas–Peucker-style algorithm with a tolerance in meters. Use them to
-reduce detail for display. It can drop endpoints when splitting a line and
-collapse polygon rings, so check the result before using it for routing,
-containment, or export. [Douglas and Peucker's paper](https://www2.ipcku.kansai-u.ac.jp/~yasumuro/M_InfoMedia/paper/Douglas73.pdf)
+`simplifyLine` removes small bends using a tolerance in meters.
+The same [Douglas–Peucker approach](https://www2.ipcku.kansai-u.ac.jp/~yasumuro/M_InfoMedia/paper/Douglas73.pdf)
+is available for polygons with `simplifyPolygon` and `simplifyMultiPolygon`.
 
 ```kotlin
 val path = lineString(
@@ -119,7 +116,7 @@ path.lineStringGeometry() to simplified.lineStringGeometry()
 8 vertices became 2
 ```
 
-The sample track through Tiergarten has several small bends. The original is orange and the simplified line is teal.
+At a tolerance of 20 m, this track becomes a single straight segment. Check the result before using it for routing or containment. Simplification can drop endpoints or collapse a polygon ring.
 
 ```geojson
 {"features":[{"geometry":{"coordinates":[[13.3658,52.5116],[13.3669,52.51178],[13.368,52.5117],[13.3692,52.51194],[13.3703,52.51184],[13.3715,52.51202],[13.3724,52.51194],[13.3733,52.512]],"type":"LineString"},"properties":{"title":"Original route","stroke":"#b45309","stroke-width":5.0,"fill":"#b45309","fill-opacity":0.0},"type":"Feature"},{"geometry":{"coordinates":[[13.3658,52.5116],[13.3733,52.512]],"type":"LineString"},"properties":{"title":"Simplified route","stroke":"#0f766e","stroke-width":2.0,"fill":"#0f766e","fill-opacity":0.0},"type":"Feature"}],"type":"FeatureCollection"}

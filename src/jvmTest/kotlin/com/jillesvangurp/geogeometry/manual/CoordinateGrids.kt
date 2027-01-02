@@ -6,20 +6,23 @@ import com.jillesvangurp.kotlin4example.Kotlin4Example
 import kotlin.math.roundToInt
 
 internal fun Kotlin4Example.coordinateGrids() {
-    +"Convert field reports and survey data into longitude and latitude for a map, or turn a map position into a grid reference you can share."
-    +"These examples use `com.jillesvangurp.geo.*`, `com.jillesvangurp.geojson.*`, and `kotlin.math.roundToInt`."
+    +"Use `toUtmOrUps()` for grid coordinates in meters. To share a grid square as a short text reference, use `toMgrs()`."
+    imports(
+        "com.jillesvangurp.geo.*",
+        "com.jillesvangurp.geojson.*",
+        "kotlin.math.roundToInt",
+    )
     +"""
-        `toUtmOrUps()` chooses a grid from the latitude. GeoGeometry uses UTM
-        (Universal Transverse Mercator) from 80°S through 84°N and UPS (Universal
-        Polar Stereographic) beyond those limits. Both give an easting and a
-        northing in meters. Keep the grid designation with the numbers.
-        [GeographicLib UTM and UPS reference](https://geographiclib.sourceforge.io/C++/doc/classGeographicLib_1_1UTMUPS.html)
+        `toUtmOrUps()` selects the grid by latitude. From 80°S through 84°N it uses
+        Universal Transverse Mercator (UTM). Closer to either pole it uses
+        Universal Polar Stereographic (UPS).
     """
+    +"The **easting** measures distance east along the grid and the **northing** measures distance north. Both are in meters. Keep the grid designation with these numbers so you can convert them back to longitude and latitude."
     section("Compare two positions in the same UTM zone") {
         +"""
-            Brandenburg Gate and Alexanderplatz are both in UTM zone 33, latitude
-            band U. Subtract their grid coordinates to see how far east and north
-            Alexanderplatz lies from the gate along the grid axes.
+            In Berlin, Brandenburg Gate and Alexanderplatz are both in UTM zone 33
+            and latitude band U. Subtract the gate's easting and northing from
+            those of Alexanderplatz to get the offset along each grid axis.
         """
         val berlin = example {
             val gate = latLon(52.51627, 13.37770).toUtmOrUps()
@@ -35,10 +38,9 @@ internal fun Kotlin4Example.coordinateGrids() {
         output(berlin)
         val (gate, alex) = requireNotNull(berlin.result.getOrThrow())
         +"""
-            Both pins show the positions after `toPointCoordinates()` converts them
-            back to WGS 84 in GeoJSON order `[longitude, latitude]`. Start at
-            Brandenburg Gate on the left. Alexanderplatz is much farther east than
-            north of the gate, so its pin is well to the right and only a little higher.
+            In this grid, Alexanderplatz is 2,423 m east and 582 m north of the gate.
+            `toPointCoordinates()` converts each position back to WGS 84 in GeoJSON
+            order, `[longitude, latitude]`.
         """
         mapLink(
             "Open both Berlin landmarks",
@@ -50,13 +52,12 @@ internal fun Kotlin4Example.coordinateGrids() {
             ),
         )
     }
-    section("Cross the northern UTM limit into UPS") {
+    section("When does the grid switch to UPS?") {
         +"""
-            What changes when you cross 84°N? Compare the Svalbard Museum in
-            Longyearbyen with a point almost due north of it in the Arctic Ocean.
-            `toUtmOrUps()` selects a different grid for each point. The grids have
-            different origins, so subtracting their eastings and northings would
-            give misleading distances.
+            At 78.22°N, Svalbard Museum in Longyearbyen uses UTM grid 33X.
+            A point in the Arctic Ocean at 84.5°N is half a degree beyond the UTM
+            limit, in UPS band Z. The grids have different origins, so you cannot
+            measure the distance between these points by subtracting their coordinates.
         """
         val polar = example {
             val museum = latLon(78.222378, 15.652313).toUtmOrUps()
@@ -78,11 +79,9 @@ internal fun Kotlin4Example.coordinateGrids() {
         output(polar)
         val (museum, offshore) = requireNotNull(polar.result.getOrThrow())
         +"""
-            The line marks the northern limit of UTM at 84°N. The lower pin is
-            the museum on Svalbard (UTM 33X). We chose a point in the Arctic Ocean
-            for the upper pin, half a degree beyond the line (UPS Z). Its coordinates
-            after conversion back to WGS 84 are `[15.0, 84.5]`, the original
-            longitude and latitude.
+            Both results are `UtmCoordinate` values. `isUps` tells you which grid
+            each uses. For the offshore point, `toPointCoordinates()` recovers the
+            original longitude and latitude, `[15.0, 84.5]`.
         """
         mapLink(
             "Open Svalbard, the UTM limit and the UPS position",
@@ -95,21 +94,14 @@ internal fun Kotlin4Example.coordinateGrids() {
                 ),
             ),
         )
-        +"""
-            GitHub displays the points in Web Mercator, which cuts off near 85°N.
-            Use a polar map projection for positions closer to the pole.
-        """
-        +"""
-            `UtmCoordinate` represents either grid. Use `isUps` to identify a polar
-            reference. `toPointCoordinates()` chooses the inverse from the band letter.
-            If you know the grid in advance, use `toUtmCoordinate()` or `toUpsCoordinate()`.
-        """
+        +"If you already know the grid, call `toUtmCoordinate()` or `toUpsCoordinate()` directly. See [GeographicLib’s guide to UTM and UPS](https://geographiclib.sourceforge.io/C++/doc/classGeographicLib_1_1UTMUPS.html) for the projection details."
     }
     section("Parse a UTM reference") {
         +"""
-            Take the rounded grid reference for Brandenburg Gate from the first example.
-            `parseUTM` returns `null` if the text does not match the pattern.
-            It does not validate the zone, band or offsets.
+            In `33 U 389918 5819699`, the four fields are zone, latitude band,
+            easting and northing. `parseUTM()` checks the format of the entire
+            string and returns `null` on a mismatch. You still need to check that
+            the zone, band and distances are valid for your location.
         """
         output(example {
             val utm = "33 U 389918 5819699".parseUTM()
@@ -118,14 +110,12 @@ internal fun Kotlin4Example.coordinateGrids() {
         })
         +"Rounding to whole meters shifts the decoded position slightly from the original `[13.37770, 52.51627]`."
     }
-    section("Format and parse MGRS or USNG") {
+    section("Write a grid reference and read it back") {
         +"""
-            MGRS (Military Grid Reference System) identifies a grid square and a position
-            within it. `mgrs()` produces the compact form and `usng()` produces the
-            spaced US National Grid form. In both formats, use `MgrsPrecision` to choose
-            a resolution from 10 km to 1 m. Coarser references identify larger cells.
-            Decoding a reference gives the southwest corner of its cell.
-            [FGDC U.S. National Grid standard](https://www.fgdc.gov/standards/projects/usng/fgdc_std_011_2001_usng.pdf/view)
+            `mgrs()` formats a Military Grid Reference System (MGRS) reference.
+            `usng()` adds spaces in the [U.S. National Grid (USNG) format](https://www.fgdc.gov/standards/projects/usng/fgdc_std_011_2001_usng.pdf/view).
+            Both identify the same square. `MgrsPrecision` sets the side length
+            from 10 km down to 1 m.
         """
         val references = example {
             val gate = latLon(52.51627, 13.37770)
@@ -151,10 +141,11 @@ internal fun Kotlin4Example.coordinateGrids() {
         ).polygonGeometry()
         check(cell.contains(original))
         +"""
-            The shaded square is the 1 km cell identified by both references.
-            Brandenburg Gate is near its right edge. Every point in the square
-            decodes to the same southwest corner, shown by the lower left pin.
-            Try `MgrsPrecision.TEN_M` to narrow the square to 10 meters on each side.
+            `33UUU8919` and `33U UU 89 19` identify the same 1 km square.
+            Brandenburg Gate is near its eastern edge. Decoding the reference
+            gives the **southwest corner** of the square, which explains the
+            difference from the original point. Use `MgrsPrecision.TEN_M` to
+            narrow the location to a 10 m square.
         """
         mapLink(
             "Open Brandenburg Gate and its grid square",
@@ -167,17 +158,13 @@ internal fun Kotlin4Example.coordinateGrids() {
             ),
         )
         +"""
-            When starting from longitude and latitude, call `toMgrs()` directly.
-            `toUtmCoordinate()` rounds to centimeters, which can move a point just
-            short of a grid line into the next cell. Within the UTM latitude range,
-            +180° and −180° both use zone 01. The formatter pads zones 1 through 9
-            with a leading zero. The parser accepts either spelling.
+            Call `toMgrs()` directly on the point. Converting to UTM first
+            rounds the coordinates to centimeters, which can move a point
+            across a grid line.
         """
-        +"""
-            The Arctic Ocean point from the second map uses UPS. Its MGRS reference
-            starts with the polar band Z, followed by the two square letters.
-            Polar references omit the numeric zone.
-        """
+    }
+    section("Read a polar MGRS reference") {
+        +"Polar references start with a band letter and omit the zone number. In `ZBB5815909740`, `Z` is the UPS band and `BB` identifies the 100 km square. The remaining digits locate a 1 m square within it."
         output(example {
             val arctic = latLon(84.5, 15.0)
             val reference = arctic.toMgrs().mgrs()
@@ -186,17 +173,27 @@ internal fun Kotlin4Example.coordinateGrids() {
             val distanceCm = (arctic.distanceTo(corner) * 100).roundToInt()
             println("Distance to southwest corner: $distanceCm cm")
         })
+    }
+    section("Which references does the parser accept?") {
         +"""
-            `parseMgrs` searches text for the first matching reference. It accepts
-            uppercase compact or spaced references with one to five digits per axis.
-            It skips cells wholly outside the stated UTM zone and latitude band
-            or UPS region. A cell that straddles the boundary is valid even if
-            its southwest corner lies outside.
-
-            For example, at the equator zone 31 starts about 166,021 meters east
-            on the grid. The 10 km cell `31NAA60` spans eastings from 160,000 to
-            170,000 meters, so part of it falls in zone 31. The adjacent cell
-            `31NAA50` ends at 160,000 meters and the parser rejects it.
+            `parseMgrs()` searches text for the first valid reference and returns
+            `null` if it finds none. Use uppercase letters and one to five digits
+            per axis, with the same number of digits for each. Spaces are optional.
         """
+        +"In UTM, longitudes +180° and −180° both use zone 01. The formatter pads zones 1 to 9 with a zero. The parser accepts either spelling."
+        +"""
+            A square must overlap its UTM zone and latitude band or its UPS region.
+            The southwest corner can lie outside that region.
+        """
+        +"""
+            At the equator, the western edge of zone 31 has an easting of about
+            166,021 m. The 10 km cell `31NAA60` spans eastings from 160,000 to
+            170,000 m, so part of it falls in zone 31. The adjacent cell `31NAA50` ends
+            at 160,000 m, entirely outside the zone.
+        """
+        output(example {
+            println("31NAA60".parseMgrs() != null)
+            println("31NAA50".parseMgrs() != null)
+        })
     }
 }

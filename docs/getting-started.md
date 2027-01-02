@@ -4,7 +4,7 @@
 
 [Manual](README.md) · [Project README](../README.md)
 
-Start here if you need to put a pin on a map or read a coordinate from an input field. The examples show how GeoGeometry stores longitude and latitude so you can pass the same point to its other APIs.
+## Install
 
 Add the FORMATION Maven repository to your Gradle build.
 
@@ -15,7 +15,7 @@ repositories {
 }
 ```
 
-Add the dependency to `commonMain.dependencies` in a multiplatform project or `dependencies` in a JVM project. Replace `<VERSION>` with a version from [GitHub Releases](https://github.com/jillesvangurp/geogeometry/releases).
+Choose a version from [GitHub Releases](https://github.com/jillesvangurp/geogeometry/releases) and replace `<VERSION>` below. Add this line to `commonMain.dependencies` for Kotlin Multiplatform or `dependencies` for a JVM project.
 
 ```kotlin
 implementation("com.github.jillesvangurp:geogeometry:<VERSION>")
@@ -23,20 +23,26 @@ implementation("com.github.jillesvangurp:geogeometry:<VERSION>")
 
 ## Create and read a point
 
-Import `com.jillesvangurp.geo.GeoGeometry` and `com.jillesvangurp.geojson.*` for these examples.
+`PointCoordinates` is an alias for `DoubleArray`. The first two values are `[longitude, latitude]` in WGS 84 decimal degrees. An optional third value holds altitude.
 
-GeoJSON positions are WGS 84 longitude and latitude in decimal degrees. `PointCoordinates` is a `DoubleArray` in `[longitude, latitude]` order, with an optional third altitude value. Use `latLon` or `lonLat` to construct a point with range checks and `.latitude` and `.longitude` to read it.
+```kotlin
+import com.jillesvangurp.geo.GeoGeometry
+import com.jillesvangurp.geojson.*
+```
+
+Choose the builder that matches your input order. Both check the ranges and store longitude first.
 
 ```kotlin
 val gate = latLon(latitude = 52.51627, longitude = 13.37770)
-println(gate.latitude)
-println(gate.longitude)
+val sameGate = lonLat(longitude = 13.37770, latitude = 52.51627)
+println(gate.contentToString())
+println(gate.contentEquals(sameGate))
 gate.geometry()
 ```
 
 ```text
-52.51627
-13.3777
+[13.3777, 52.51627]
+true
 ```
 
 ```geojson
@@ -45,11 +51,13 @@ gate.geometry()
 
 [Open Brandenburg Gate on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.3777%2C52.51627%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
 
-The coordinate types are aliases for mutable arrays. An assignment shares the array, and plain array equality compares identity. Use `contentEquals` on points or `contentDeepEquals` on nested coordinate arrays.
+Read the values with `gate.latitude` and `gate.longitude`. Use `contentEquals` to compare points and `contentDeepEquals` for nested coordinate arrays.
+
+Point arrays are mutable. Assigning a point to another variable shares the same array. Use `copyOf()` if you plan to change the copy.
 
 ## Read coordinates from text
 
-`parseCoordinate` accepts a latitude-longitude pair separated by a comma and returns a point or `null`. It accepts up to six decimal places. Use `findAllCoordinates` for pairs embedded in text and `humanReadable()` to format a point in degrees, minutes, and seconds.
+`parseCoordinate` expects `latitude, longitude` with up to six decimal places per number. It returns `null` for invalid input, such as a latitude of 92°.
 
 ```kotlin
 val point = GeoGeometry.parseCoordinate("52.51627, 13.37770")
@@ -62,4 +70,6 @@ println(GeoGeometry.parseCoordinate("92.0, 13.37770"))
 null
 ```
 
-To put points into features or exchange them as JSON, see [GeoJSON](geojson.md).
+Use `GeoGeometry.findAllCoordinates` to extract pairs from longer text. To display a point in degrees, minutes, and seconds, call `point?.humanReadable()` on the parsed result.
+
+See [GeoJSON](geojson.md) to turn a point into a feature and serialize it.

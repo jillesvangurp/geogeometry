@@ -2,17 +2,17 @@
 
 # GeoGeometry manual
 
-Start by creating a point, or go straight to the topic you need. The examples show how to draw map features, test geofences, and index locations for search.
+[Project README](../README.md)
 
-The maps embedded on GitHub keep the examples separate and use GitHub’s default colors. The geojson.io links show the colors described in the manual. To view an example by itself in geojson.io, right-click its link and choose **Open Link in New Tab**.
+- [Getting started](getting-started.md) — Create a point or parse a latitude and longitude from text.
+- [GeoJSON](geojson.md) — Add properties to a route, draw a courtyard, or read and write JSON.
+- [Distances, bearings, and area](measurements.md) — Choose a distance formula or estimate a polygon's area.
+- [Bounds, containment, and intersections](spatial-queries.md) — Check whether a point lies inside a polygon or two paths cross.
+- [Circles, hulls, and simplification](shape-building.md) — Outline a set of points or simplify a track.
+- [Translation, rotation, and scaling](transformations.md) — Align a building footprint with a map.
+- [Geohashes](geohashes.md) — Find nearby records using geohash prefixes.
+- [Map tiles and quadkeys](tiles.md) — Find the tiles that cover a point or a map viewport.
+- [UTM, UPS, MGRS, and USNG](coordinate-grids.md) — Convert a GPS position to a grid reference and back.
+- [Report bugs and request changes](reporting-issues.md) — Share a reproducible example or propose an API change.
 
-- [Getting started](getting-started.md). Install the library and create your first point.
-- [GeoJSON](geojson.md). Build geometries, attach properties, and read and write GeoJSON.
-- [Distances, bearings, and area](measurements.md). Measure distances to points and paths, or estimate a polygon's area.
-- [Bounds, containment, and intersections](spatial-queries.md). Find bounds, test points against shapes, and detect touching or overlapping geometries.
-- [Circles, hulls, and simplification](shape-building.md). Build shapes from points and reduce the detail in existing shapes.
-- [Translation, rotation, and scaling](transformations.md). Move, rotate, and scale a geometry.
-- [Geohashes](geohashes.md). Encode points, find neighboring cells, and cover shapes for search.
-- [Map tiles and quadkeys](tiles.md). Find a Web Mercator tile and work with its bounds, neighbors, and parents.
-- [UTM, UPS, MGRS, and USNG](coordinate-grids.md). Convert between WGS 84 positions and grid references.
-- [Report bugs and request changes](reporting-issues.md). Find out what to include in a useful GitHub issue.
+To see an example on a map, open its **geojson.io** link in a new tab. This keeps it separate from any shapes you already have open.

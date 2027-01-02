@@ -4,20 +4,20 @@
 
 [Manual](README.md) · [Project README](../README.md)
 
-Use these functions to show how far away a location is, point an arrow toward a destination, or estimate the area of a site. Choose the calculation based on the inputs and the accuracy you need.
+Distances are in meters, areas in square meters, and bearings in degrees clockwise from north. The calculations ignore elevation and terrain.
 
-These examples use `com.jillesvangurp.geo.GeoGeometry`, `com.jillesvangurp.geo.vincenty`, `com.jillesvangurp.geojson.*`, and `kotlin.math.roundToInt`.
+```kotlin
+import com.jillesvangurp.geo.GeoGeometry
+import com.jillesvangurp.geo.vincenty
+import com.jillesvangurp.geojson.*
+import kotlin.math.roundToInt
+```
 
 ## Distance and bearing between two points
 
-- `distance` and the point extension `distanceTo` use the haversine formula on a sphere.
-  Use them for general straight-line distance estimates. [Spherical distance formulas](https://www.movable-type.co.uk/scripts/latlong.html)
-- `equirectangularDistance` uses a flat approximation for short distances. It uses
-  the raw difference in longitude, so a short trip across ±180° can look very long.
-- `vincenty` estimates distance and the initial and final bearings on the WGS 84
-  ellipsoid. It can throw `IllegalStateException` if it fails to converge near
-  antipodal points. The distance-only wrapper is spelled `GeoGeometry.vicentyDistance`.
-  [Vincenty's paper](https://www.ngs.noaa.gov/PUBS_LIB/inverse.pdf)
+How much does the choice of formula matter between Brandenburg Gate
+and Berlin Central Station? All three calculations measure the direct
+distance between the landmarks.
 
 ```kotlin
 val gate = lonLat(13.37770, 52.51627)
@@ -38,24 +38,26 @@ Ellipsoidal: 1128 m
 Initial bearing: 329°
 ```
 
-Bearings are clockwise from north. These measurements use longitude and latitude and omit elevation, terrain, and road routing.
+For this trip the spherical and local estimates agree to the nearest meter. The ellipsoidal result is about two meters longer. The initial heading of 329° points northwest.
+
+- `distanceTo` and `GeoGeometry.distance` use the [haversine formula](https://www.movable-type.co.uk/scripts/latlong.html) on a sphere. Use either for everyday estimates.
+- `equirectangularDistance` approximates short distances on a flat surface. Avoid it across the antimeridian (±180°), where it can treat a short hop as a trip around the world.
+- `vincenty` uses the [WGS 84 ellipsoid](https://www.ngs.noaa.gov/PUBS_LIB/inverse.pdf) and returns distance and both bearings. For distance alone, the API name is `GeoGeometry.vicentyDistance`. If the points are nearly opposite each other on Earth, the calculation can fail to converge and throw `IllegalStateException`.
 
 ## Distance to a path or area
 
-`distanceToLineString` approximates the shortest distance to any of the path's
-segments in meters. `distanceToPolygon` returns zero for a point inside or on
-the exterior ring. The polygon and multipolygon distance helpers ignore holes.
-For a point in a hole, measure to that hole's ring with `distanceToLineString`.
+`distanceToLineString` estimates the shortest distance from a point
+to any segment of the path. The closest spot can be between vertices.
 
 ```kotlin
 val path = lineString(lonLat(13.37, 52.51), lonLat(13.38, 52.52))
 val point = lonLat(13.38, 52.51)
-println(GeoGeometry.distanceToLineString(point, path).roundToInt())
+println("${GeoGeometry.distanceToLineString(point, path).roundToInt()} m")
 listOf(path.lineStringGeometry(), point.geometry()).asFeatureCollection()
 ```
 
 ```text
-651
+651 m
 ```
 
 ```geojson
@@ -64,13 +66,16 @@ listOf(path.lineStringGeometry(), point.geometry()).asFeatureCollection()
 
 [Open the path and sample point on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B13.37%2C52.51%5D%2C%5B13.38%2C52.52%5D%5D%2C%22type%22%3A%22LineString%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.38%2C52.51%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
 
+`distanceToPolygon` returns zero inside or on the outer ring. Polygon and multipolygon distance functions ignore holes. For a point inside a hole, use `distanceToLineString` on that hole’s ring.
+
 ## Area of a polygon
 
-`Geometry.area()` returns an approximate area in square meters for a polygon or
-multipolygon. The calculation projects the ring around a local reference point and
-sums edge cross products. It subtracts holes and sums areas for multipolygons,
-so overlapping members are counted more than once. Use small, local shapes and
-split dateline-crossing shapes before measuring. [Shoelace formula](https://mathworld.wolfram.com/ShoelaceFormula.html)
+`area()` estimates the area of a local polygon using the
+[shoelace formula](https://mathworld.wolfram.com/ShoelaceFormula.html)
+on projected coordinates. It subtracts any holes. For a multipolygon,
+it adds the areas of all members, counting an overlap once for each member.
+
+Split polygons that cross the antimeridian before measuring them.
 
 ```kotlin
 val plot = polygon(
@@ -78,12 +83,12 @@ val plot = polygon(
   lonLat(13.41, 52.51), lonLat(13.40, 52.51),
 ).polygonGeometry()
 
-println(plot.area().roundToInt())
+println("${plot.area().roundToInt()} m²")
 plot
 ```
 
 ```text
-754293
+754293 m²
 ```
 
 ```geojson

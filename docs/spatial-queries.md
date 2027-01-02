@@ -4,17 +4,17 @@
 
 [Manual](README.md) · [Project README](../README.md)
 
-Use a bounding box to frame a map, a containment test to check whether a position is inside a geofence, or an intersection test to see whether a route crosses a boundary.
+A bounding box gives you a quick first check. To decide whether a point lies inside the actual shape, use `contains`. To compare two shapes, use `intersects`.
 
-These examples use `com.jillesvangurp.geo.GeoGeometry` and `com.jillesvangurp.geojson.*`.
+```kotlin
+import com.jillesvangurp.geo.GeoGeometry
+import com.jillesvangurp.geojson.*
+```
 
 ## Bounds and center
 
-`geometry.bbox()` returns `[west, south, east, north]` in degrees. Use `toGeometry()`
-to draw an ordinary bounding box as a polygon. `centroid()` gives a quick reference
-point for local shapes. For a line it returns the middle of its bounds, and for
-a polygon it uses the exterior ring. This point can fall outside a concave shape.
-Multipolygons and collections combine their members' center points without area weighting.
+`bbox()` returns `[west, south, east, north]` in degrees. `toGeometry()` turns the box into a polygon.
+Here the garden is triangular, but its bounding box is a rectangle.
 
 ```kotlin
 val garden = polygon(
@@ -22,7 +22,8 @@ val garden = polygon(
 ).polygonGeometry()
 val bounds = garden.bbox()
 val center = garden.centroid()
-println(bounds.contains(center))
+println(bounds.contentToString())
+println(center.map { GeoGeometry.roundToDecimals(it, 6) })
 FeatureCollection(
   listOf(
     bounds.toGeometry().asFeatureWithProperties { title("Bounds") },
@@ -33,7 +34,8 @@ FeatureCollection(
 ```
 
 ```text
-true
+[13.4, 52.5, 13.41, 52.51]
+[13.405, 52.505]
 ```
 
 ```geojson
@@ -42,10 +44,13 @@ true
 
 [Open the bounds, garden, and center on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4%2C52.5%5D%2C%5B13.41%2C52.5%5D%2C%5B13.41%2C52.51%5D%2C%5B13.4%2C52.51%5D%2C%5B13.4%2C52.5%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Bounds%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4%2C52.5%5D%2C%5B13.41%2C52.5%5D%2C%5B13.4%2C52.51%5D%2C%5B13.4%2C52.5%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Garden%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.405%2C52.505%5D%2C%22type%22%3A%22Point%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Center%20of%20bounds%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
 
-`BoundingBox.contains` understands a box with west greater than east as crossing
-the antimeridian. Bounds derived from coordinates with `bbox()` use minimum and
-maximum longitude, which can span nearly the whole globe for a small shape at the
-dateline. Split crossing shapes before drawing them. [GeoJSON antimeridian guidance](https://www.rfc-editor.org/rfc/rfc7946#section-3.1.9)
+For a line or polygon, `centroid()` gives the center of the bounding box of the line or outer ring. This point can fall outside the shape. For multipolygons and collections, the calculation combines the centers of the parts without weighting them by area.
+
+## Check a box that crosses the antimeridian
+
+A box from 177°E to 178°W includes both 179°E and 179°W.
+`BoundingBox.contains` recognizes this because the west longitude
+is greater than the east longitude.
 
 ```kotlin
 val dateline = bbox(177.0, -20.0, -178.0, -16.0)
@@ -60,14 +65,12 @@ true
 false
 ```
 
-## Containment and holes
+`bbox()` uses minimum and maximum longitudes. For a small shape crossing ±180°, this can produce a box almost as wide as the world. [Split the shape at the antimeridian](https://www.rfc-editor.org/rfc/rfc7946#section-3.1.9) before computing its bounds.
 
-`Geometry.Polygon.contains(point)` includes the exterior boundary and excludes
-holes, including their boundaries. `GeoGeometry.polygonContains` uses an
-even-odd ray test and considers only the outer ring. The current
-`Geometry.MultiPolygon.contains` also tests outer rings only. To take holes into
-account, test the individual polygons as `Geometry.Polygon` values.
-[Point-in-polygon algorithm](https://wrfranklin.org/Research/Short_Notes/pnpoly.html)
+## Does a polygon contain a point in a hole?
+
+The point below lies in the courtyard of a building. The courtyard
+is a hole in the polygon, so the point lies outside the building.
 
 ```kotlin
 val hole = linearRingCoordinates(
@@ -91,6 +94,10 @@ false
 true
 ```
 
+`shape.contains(point)` returns `false` because a `Geometry.Polygon` excludes holes and their edges. Points on the outer edge count as inside.
+
+`GeoGeometry.polygonContains` returns `true` because its [point-in-polygon test](https://wrfranklin.org/Research/Short_Notes/pnpoly.html) checks only the outer ring. `Geometry.MultiPolygon.contains` also ignores holes. If holes matter, test each member as a `Geometry.Polygon`.
+
 ```geojson
 {"features":[{"geometry":{"coordinates":[[[13.4,52.5],[13.403,52.5],[13.403,52.503],[13.4,52.503],[13.4,52.5]],[[13.401,52.501],[13.401,52.502],[13.402,52.502],[13.402,52.501],[13.401,52.501]]],"type":"Polygon"},"type":"Feature"},{"geometry":{"coordinates":[13.4015,52.5015],"type":"Point"},"type":"Feature"}],"type":"FeatureCollection"}
 ```
@@ -99,11 +106,8 @@ true
 
 ## Intersection
 
-Use `intersects` to ask whether two geometries share any point. Touching edges
-or vertices count. For a multi-geometry or collection, any intersecting member
-is enough. The implementation uses two-dimensional comparisons and normalizes
-longitudes in segment tests. Some polygon comparisons use only exterior rings.
-Check behavior with data that includes holes, spans the poles, or covers very large regions.
+`intersects` returns `true` when two lines cross or just touch at an
+endpoint. For collections, one intersecting pair is enough.
 
 ```kotlin
 val westToEast = lineString(
@@ -119,6 +123,8 @@ listOf(westToEast, southToNorth).asFeatureCollection()
 ```text
 true
 ```
+
+Intersection tests work in two dimensions. Some polygon comparisons check only the outer rings. Verify the results for shapes with holes, large regions and shapes near the poles.
 
 ```geojson
 {"features":[{"geometry":{"coordinates":[[13.37,52.51],[13.39,52.51]],"type":"LineString"},"type":"Feature"},{"geometry":{"coordinates":[[13.38,52.5],[13.38,52.52]],"type":"LineString"},"type":"Feature"}],"type":"FeatureCollection"}

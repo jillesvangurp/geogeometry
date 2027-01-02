@@ -29,61 +29,61 @@ private val pages = listOf(
     ManualPage(
         "getting-started.md",
         "Getting started",
-        "Install the library and create your first point.",
+        "Create a point or parse a latitude and longitude from text.",
         Kotlin4Example::gettingStarted,
     ),
     ManualPage(
         "geojson.md",
         "GeoJSON",
-        "Build geometries, attach properties, and read and write GeoJSON.",
+        "Add properties to a route, draw a courtyard, or read and write JSON.",
         Kotlin4Example::geoJson,
     ),
     ManualPage(
         "measurements.md",
         "Distances, bearings, and area",
-        "Measure distances to points and paths, or estimate a polygon's area.",
+        "Choose a distance formula or estimate a polygon's area.",
         Kotlin4Example::measurements,
     ),
     ManualPage(
         "spatial-queries.md",
         "Bounds, containment, and intersections",
-        "Find bounds, test points against shapes, and detect touching or overlapping geometries.",
+        "Check whether a point lies inside a polygon or two paths cross.",
         Kotlin4Example::spatialQueries,
     ),
     ManualPage(
         "shape-building.md",
         "Circles, hulls, and simplification",
-        "Build shapes from points and reduce the detail in existing shapes.",
+        "Outline a set of points or simplify a track.",
         Kotlin4Example::shapeBuilding,
     ),
     ManualPage(
         "transformations.md",
         "Translation, rotation, and scaling",
-        "Move, rotate, and scale a geometry.",
+        "Align a building footprint with a map.",
         Kotlin4Example::transformations,
     ),
     ManualPage(
         "geohashes.md",
         "Geohashes",
-        "Encode points, find neighboring cells, and cover shapes for search.",
+        "Find nearby records using geohash prefixes.",
         Kotlin4Example::geohashes,
     ),
     ManualPage(
         "tiles.md",
         "Map tiles and quadkeys",
-        "Find a Web Mercator tile and work with its bounds, neighbors, and parents.",
+        "Find the tiles that cover a point or a map viewport.",
         Kotlin4Example::tiles,
     ),
     ManualPage(
         "coordinate-grids.md",
         "UTM, UPS, MGRS, and USNG",
-        "Convert between WGS 84 positions and grid references.",
+        "Convert a GPS position to a grid reference and back.",
         Kotlin4Example::coordinateGrids,
     ),
     ManualPage(
         "reporting-issues.md",
         "Report bugs and request changes",
-        "Find out what to include in a useful GitHub issue.",
+        "Share a reproducible example or propose an API change.",
         Kotlin4Example::reportingIssues,
     ),
 )
@@ -94,9 +94,9 @@ class GenerateManualTest {
         val files = buildMap {
             put("README.md", markdown("GeoGeometry") { readme() })
             put("docs/README.md", markdown("GeoGeometry manual") {
-                +"Start by creating a point, or go straight to the topic you need. The examples show how to draw map features, test geofences, and index locations for search."
-                +"The maps embedded on GitHub keep the examples separate and use GitHub’s default colors. The geojson.io links show the colors described in the manual. To view an example by itself in geojson.io, right-click its link and choose **Open Link in New Tab**."
-                pageLinks("")
+                +"[Project README](../README.md)"
+                pageLinks()
+                +"To see an example on a map, open its **geojson.io** link in a new tab. This keeps it separate from any shapes you already have open."
             })
             pages.forEach { page ->
                 put("docs/${page.file}", markdown(page.title) {
@@ -120,8 +120,16 @@ class GenerateManualTest {
         "$generatedNotice\n\n# $title\n\n${repository.md(content).value.trimEnd()}\n"
 }
 
-internal fun Kotlin4Example.pageLinks(prefix: String) {
-    unorderedList(pages.map { "[${it.title}]($prefix${it.file}). ${it.description}" })
+private fun Kotlin4Example.pageLinks() {
+    unorderedList(pages.map { "[${it.title}](${it.file}) — ${it.description}" })
+}
+
+internal fun Kotlin4Example.readmeLinks() {
+    unorderedList(pages.map { "[${it.title}](docs/${it.file})" })
+}
+
+internal fun Kotlin4Example.imports(vararg names: String) {
+    mdCodeBlock(names.joinToString("\n") { "import $it" }, "kotlin")
 }
 
 internal fun Kotlin4Example.output(example: ExampleOutput<*>) {

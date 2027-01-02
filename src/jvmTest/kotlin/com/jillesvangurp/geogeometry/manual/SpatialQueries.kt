@@ -5,15 +5,15 @@ import com.jillesvangurp.geojson.*
 import com.jillesvangurp.kotlin4example.Kotlin4Example
 
 internal fun Kotlin4Example.spatialQueries() {
-    +"Use a bounding box to frame a map, a containment test to check whether a position is inside a geofence, or an intersection test to see whether a route crosses a boundary."
-    +"These examples use `com.jillesvangurp.geo.GeoGeometry` and `com.jillesvangurp.geojson.*`."
+    +"A bounding box gives you a quick first check. To decide whether a point lies inside the actual shape, use `contains`. To compare two shapes, use `intersects`."
+    imports(
+        "com.jillesvangurp.geo.GeoGeometry",
+        "com.jillesvangurp.geojson.*",
+    )
     section("Bounds and center") {
         +"""
-            `geometry.bbox()` returns `[west, south, east, north]` in degrees. Use `toGeometry()`
-            to draw an ordinary bounding box as a polygon. `centroid()` gives a quick reference
-            point for local shapes. For a line it returns the middle of its bounds, and for
-            a polygon it uses the exterior ring. This point can fall outside a concave shape.
-            Multipolygons and collections combine their members' center points without area weighting.
+            `bbox()` returns `[west, south, east, north]` in degrees. `toGeometry()` turns the box into a polygon.
+            Here the garden is triangular, but its bounding box is a rectangle.
         """
         val bounds = example {
             val garden = polygon(
@@ -21,7 +21,8 @@ internal fun Kotlin4Example.spatialQueries() {
             ).polygonGeometry()
             val bounds = garden.bbox()
             val center = garden.centroid()
-            println(bounds.contains(center))
+            println(bounds.contentToString())
+            println(center.map { GeoGeometry.roundToDecimals(it, 6) })
             FeatureCollection(
                 listOf(
                     bounds.toGeometry().asFeatureWithProperties { title("Bounds") },
@@ -32,11 +33,13 @@ internal fun Kotlin4Example.spatialQueries() {
         }
         output(bounds)
         mapLink("Open the bounds, garden, and center", requireNotNull(bounds.result.getOrThrow()))
+        +"For a line or polygon, `centroid()` gives the center of the bounding box of the line or outer ring. This point can fall outside the shape. For multipolygons and collections, the calculation combines the centers of the parts without weighting them by area."
+    }
+    section("Check a box that crosses the antimeridian") {
         +"""
-            `BoundingBox.contains` understands a box with west greater than east as crossing
-            the antimeridian. Bounds derived from coordinates with `bbox()` use minimum and
-            maximum longitude, which can span nearly the whole globe for a small shape at the
-            dateline. Split crossing shapes before drawing them. [GeoJSON antimeridian guidance](https://www.rfc-editor.org/rfc/rfc7946#section-3.1.9)
+            A box from 177°E to 178°W includes both 179°E and 179°W.
+            `BoundingBox.contains` recognizes this because the west longitude
+            is greater than the east longitude.
         """
         output(example {
             val dateline = bbox(177.0, -20.0, -178.0, -16.0)
@@ -44,15 +47,12 @@ internal fun Kotlin4Example.spatialQueries() {
             println(dateline.contains(lonLat(-179.0, -18.0)))
             println(dateline.contains(lonLat(0.0, -18.0)))
         })
+        +"`bbox()` uses minimum and maximum longitudes. For a small shape crossing ±180°, this can produce a box almost as wide as the world. [Split the shape at the antimeridian](https://www.rfc-editor.org/rfc/rfc7946#section-3.1.9) before computing its bounds."
     }
-    section("Containment and holes") {
+    section("Does a polygon contain a point in a hole?") {
         +"""
-            `Geometry.Polygon.contains(point)` includes the exterior boundary and excludes
-            holes, including their boundaries. `GeoGeometry.polygonContains` uses an
-            even-odd ray test and considers only the outer ring. The current
-            `Geometry.MultiPolygon.contains` also tests outer rings only. To take holes into
-            account, test the individual polygons as `Geometry.Polygon` values.
-            [Point-in-polygon algorithm](https://wrfranklin.org/Research/Short_Notes/pnpoly.html)
+            The point below lies in the courtyard of a building. The courtyard
+            is a hole in the polygon, so the point lies outside the building.
         """
         val contains = example {
             val hole = linearRingCoordinates(
@@ -71,15 +71,14 @@ internal fun Kotlin4Example.spatialQueries() {
             listOf(shape, point.geometry()).asFeatureCollection()
         }
         output(contains)
+        +"`shape.contains(point)` returns `false` because a `Geometry.Polygon` excludes holes and their edges. Points on the outer edge count as inside."
+        +"`GeoGeometry.polygonContains` returns `true` because its [point-in-polygon test](https://wrfranklin.org/Research/Short_Notes/pnpoly.html) checks only the outer ring. `Geometry.MultiPolygon.contains` also ignores holes. If holes matter, test each member as a `Geometry.Polygon`."
         mapLink("Open the point in the hole", requireNotNull(contains.result.getOrThrow()))
     }
     section("Intersection") {
         +"""
-            Use `intersects` to ask whether two geometries share any point. Touching edges
-            or vertices count. For a multi-geometry or collection, any intersecting member
-            is enough. The implementation uses two-dimensional comparisons and normalizes
-            longitudes in segment tests. Some polygon comparisons use only exterior rings.
-            Check behavior with data that includes holes, spans the poles, or covers very large regions.
+            `intersects` returns `true` when two lines cross or just touch at an
+            endpoint. For collections, one intersecting pair is enough.
         """
         val crossing = example {
             val westToEast = lineString(
@@ -92,6 +91,7 @@ internal fun Kotlin4Example.spatialQueries() {
             listOf(westToEast, southToNorth).asFeatureCollection()
         }
         output(crossing)
+        +"Intersection tests work in two dimensions. Some polygon comparisons check only the outer rings. Verify the results for shapes with holes, large regions and shapes near the poles."
         mapLink("Open the intersecting lines", requireNotNull(crossing.result.getOrThrow()))
     }
 }

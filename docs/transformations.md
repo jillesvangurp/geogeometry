@@ -4,20 +4,28 @@
 
 [Manual](README.md) · [Project README](../README.md)
 
-Move a footprint into place, rotate a floor plan to match a map, or resize a shape around its center. These operations are designed for local shapes.
+Use these operations for small shapes such as building footprints. They approximate local distances on a sphere.
 
-These examples use `com.jillesvangurp.geo.GeoGeometry` and `com.jillesvangurp.geojson.*`.
+```kotlin
+import com.jillesvangurp.geo.GeoGeometry
+import com.jillesvangurp.geojson.*
+```
 
 ## Move a point in meters
 
-For `GeoGeometry.translate(point, xMeters, yMeters)`, positive x moves east
-and positive y moves north. The point and geometry extensions take latitude
-distance first. Use named arguments to make the directions clear.
+To move 40 m east and 20 m north, pass `xMeters = 40.0` and
+`yMeters = 20.0` to `GeoGeometry.translate`. Negative values move
+the point west or south.
 
 ```kotlin
 val original = lonLat(13.378, 52.516)
 val moved = GeoGeometry.translate(original, xMeters = 40.0, yMeters = 20.0)
+println(moved.map { GeoGeometry.roundToDecimals(it, 6) })
 listOf(original, moved).toFeatureCollection()
+```
+
+```text
+[13.378591, 52.51618]
 ```
 
 ```geojson
@@ -26,14 +34,14 @@ listOf(original, moved).toFeatureCollection()
 
 [Open the original and moved point on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.378%2C52.516%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.378591%2C52.51618%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
 
-Translation uses a spherical approximation. Use it for small offsets away from the poles. Check the returned longitude and latitude when an offset may cross ±180° or ±90°.
+The point and geometry extensions take the offsets in the opposite order. The equivalent call is `original.translate(latDistance = 20.0, lonDistance = 40.0)`. Check the result if an offset could cross the antimeridian or a pole.
 
 ## Scale, rotate, and move a footprint
 
-`scaleX` changes the east–west extent and `scaleY` changes the north–south
-extent. Both take percentages, so 125.0 means 25% larger along that axis.
-`rotate` takes counterclockwise degrees. Pass `around` to give every part
-of a multi-geometry the same anchor.
+`scaleX` and `scaleY` take percentages of the original width and
+height. This example makes the footprint 25% wider and 20% shorter,
+rotates it 25° counterclockwise about its center, then moves it
+35 m north and 15 m east.
 
 ```kotlin
 val footprint = polygon(
@@ -58,8 +66,8 @@ FeatureCollection(
 
 [Open the original and adjusted footprints on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.378%2C52.516%5D%2C%5B13.379%2C52.516%5D%2C%5B13.379%2C52.5164%5D%2C%5B13.378%2C52.5164%5D%2C%5B13.378%2C52.516%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Original%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.378266%2C52.516209%5D%2C%5B13.379399%2C52.51653%5D%2C%5B13.379177%2C52.516821%5D%2C%5B13.378044%2C52.516499%5D%2C%5B13.378266%2C52.516209%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Adjusted%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
 
-These operations work on individual vertices and suit small footprints.
-Scaling uses a center per coordinate sequence, so holes can move relative
-to the exterior. Transforms do not recompute any stored `bbox` fields,
-and point offsets return two-dimensional coordinates. Recalculate bounds
-and check ring validity before exporting transformed geometries.
+Pass the same `around` point to rotate several shapes together.
+Scaling uses a separate center for each ring, so holes can shift
+relative to the exterior. Check the rings before exporting the result.
+
+Recalculate any stored `bbox` after transforming a geometry. Point offsets return two coordinates, so preserve altitude separately if you need it.

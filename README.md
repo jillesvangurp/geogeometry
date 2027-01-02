@@ -4,9 +4,9 @@
 
 ![Java CI with Gradle](https://github.com/jillesvangurp/geogeometry/actions/workflows/gradle.yml/badge.svg)
 
-GeoGeometry is a Kotlin Multiplatform library for working with geographic coordinates, measuring and building shapes, and reading and writing GeoJSON.
+GeoGeometry is a Kotlin Multiplatform library for geographic calculations and GeoJSON. You can measure distances, check whether a point lies inside a polygon, and convert GPS coordinates to grid references.
 
-The library targets JVM, JavaScript, WebAssembly (wasmJs), Linux, Windows (MinGW), macOS, and iOS. The same geometry APIs are available in shared Kotlin code.
+Use the same code on the JVM, JavaScript, WebAssembly (wasmJs), Linux, Windows (MinGW), macOS, and iOS.
 
 ## Install
 
@@ -19,13 +19,15 @@ repositories {
 }
 ```
 
-Add the dependency to `commonMain.dependencies` in a multiplatform project or `dependencies` in a JVM project. Replace `<VERSION>` with a version from [GitHub Releases](https://github.com/jillesvangurp/geogeometry/releases).
+Choose a version from [GitHub Releases](https://github.com/jillesvangurp/geogeometry/releases) and replace `<VERSION>` below. Add this line to `commonMain.dependencies` for Kotlin Multiplatform or `dependencies` for a JVM project.
 
 ```kotlin
 implementation("com.github.jillesvangurp:geogeometry:<VERSION>")
 ```
 
-## Try it
+## Measure the distance between two points
+
+How far is it from Brandenburg Gate to Berlin Central Station as the crow flies?
 
 ```kotlin
 import com.jillesvangurp.geo.GeoGeometry
@@ -33,45 +35,45 @@ import com.jillesvangurp.geojson.latLon
 import kotlin.math.roundToInt
 ```
 
-Paste this example into a Kotlin `main` function.
+Run this code in a `main` function.
 
 ```kotlin
 val gate = latLon(latitude = 52.51627, longitude = 13.37770)
 val station = latLon(latitude = 52.52493, longitude = 13.36907)
 
-println(GeoGeometry.distance(gate, station).roundToInt())
+println("${GeoGeometry.distance(gate, station).roundToInt()} m")
 ```
 
 ```text
-1126
+1126 m
 ```
 
-The result is the direct distance in meters between Brandenburg Gate and Berlin Central Station.
-
-Point arrays store longitude first. The `latLon` helper accepts latitude first and puts the values in array order.
+`latLon` takes latitude first. It returns a point in GeoJSON order, `[longitude, latitude]`. If your input already follows that order, use `lonLat`.
 
 ## Manual
 
-Start with the [manual index](docs/README.md) or go directly to a topic.
+The [manual](docs/README.md) includes runnable examples and links to view the results on geojson.io.
 
-- [Getting started](docs/getting-started.md). Install the library and create your first point.
-- [GeoJSON](docs/geojson.md). Build geometries, attach properties, and read and write GeoJSON.
-- [Distances, bearings, and area](docs/measurements.md). Measure distances to points and paths, or estimate a polygon's area.
-- [Bounds, containment, and intersections](docs/spatial-queries.md). Find bounds, test points against shapes, and detect touching or overlapping geometries.
-- [Circles, hulls, and simplification](docs/shape-building.md). Build shapes from points and reduce the detail in existing shapes.
-- [Translation, rotation, and scaling](docs/transformations.md). Move, rotate, and scale a geometry.
-- [Geohashes](docs/geohashes.md). Encode points, find neighboring cells, and cover shapes for search.
-- [Map tiles and quadkeys](docs/tiles.md). Find a Web Mercator tile and work with its bounds, neighbors, and parents.
-- [UTM, UPS, MGRS, and USNG](docs/coordinate-grids.md). Convert between WGS 84 positions and grid references.
-- [Report bugs and request changes](docs/reporting-issues.md). Find out what to include in a useful GitHub issue.
+- [Getting started](docs/getting-started.md)
+- [GeoJSON](docs/geojson.md)
+- [Distances, bearings, and area](docs/measurements.md)
+- [Bounds, containment, and intersections](docs/spatial-queries.md)
+- [Circles, hulls, and simplification](docs/shape-building.md)
+- [Translation, rotation, and scaling](docs/transformations.md)
+- [Geohashes](docs/geohashes.md)
+- [Map tiles and quadkeys](docs/tiles.md)
+- [UTM, UPS, MGRS, and USNG](docs/coordinate-grids.md)
+- [Report bugs and request changes](docs/reporting-issues.md)
 
 ## Build from source
 
-Use JDK 21 or newer to build and run the test suite. The published JVM library targets Java 11.
+Use JDK 21 or newer. The published JVM library targets Java 11.
 
-Run `./gradlew jvmTest` for the JVM suite or `./gradlew build` for the broader build. The JVM suite runs the manual examples with [kotlin4example](https://github.com/jillesvangurp/kotlin4example) and regenerates this README and the pages in `docs/`. To regenerate them on their own, run `./gradlew jvmTest --tests '*GenerateManualTest' --rerun`.
+- `./gradlew jvmTest` runs the JVM tests, including the manual examples.
+- `./gradlew build` builds and tests the targets supported by your machine.
+- `./gradlew jvmTest --tests '*GenerateManualTest' --rerun` regenerates the README and manual with [kotlin4example](https://github.com/jillesvangurp/kotlin4example).
 
-Edit the [manual sources](src/jvmTest/kotlin/com/jillesvangurp/geogeometry/manual) and commit the regenerated Markdown alongside the source changes.
+To update the documentation, edit the [manual sources](src/jvmTest/kotlin/com/jillesvangurp/geogeometry/manual) and commit the regenerated Markdown with your changes.
 
 ## License
 

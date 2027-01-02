@@ -4,9 +4,7 @@
 
 [Manual](README.md) · [Project README](../README.md)
 
-Use GeoJSON to exchange map data with an API, draw a route or boundary, or attach labels and other properties to features. You can also open a small result in geojson.io to see where it lands.
-
-Use `com.jillesvangurp.geojson.*` for coordinate builders, the GeoJSON model, and its extensions. The model covers Point, MultiPoint, LineString, MultiLineString, Polygon, MultiPolygon, and GeometryCollection.
+A **geometry** describes a shape. A **feature** adds information about it, such as a name or a travel mode. A **feature collection** groups features in one GeoJSON document.
 
 ```kotlin
 import com.jillesvangurp.geojson.*
@@ -16,9 +14,9 @@ import kotlinx.serialization.json.put
 
 ## Build a line and attach properties
 
-Builders such as `lineString` produce coordinate arrays. Use `lineStringGeometry()`
-to wrap the array in a `Geometry.LineString`. A `Feature` pairs a geometry with
-optional JSON properties and an optional string ID. A `FeatureCollection` groups features.
+This example draws a straight line from Brandenburg Gate to Berlin
+Central Station and marks the starting point. `lineString` builds the
+coordinate array. `lineStringGeometry()` turns it into a GeoJSON line.
 
 ```kotlin
 val gate = lonLat(13.37770, 52.51627)
@@ -29,8 +27,7 @@ val route = line.asFeatureWithProperties {
   title("Gate to station")
   put("mode", "walking")
 }
-val collection = FeatureCollection(listOf(route, gate.geometry().asFeature()))
-collection
+FeatureCollection(listOf(route, gate.geometry().asFeature()))
 ```
 
 ```geojson
@@ -39,15 +36,13 @@ collection
 
 [Open the line and its starting point on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B13.3777%2C52.51627%5D%2C%5B13.36907%2C52.52493%5D%5D%2C%22type%22%3A%22LineString%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Gate%20to%20station%22%2C%22mode%22%3A%22walking%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.3777%2C52.51627%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
 
-For multiple open lines, use `Geometry.MultiLineString(arrayOf(firstLine, secondLine))`. The `multiLineString` coordinate helper currently requires its members to be closed rings.
+For several open paths, pass their coordinate arrays to `Geometry.MultiLineString(arrayOf(firstLine, secondLine))`. The `multiLineString` helper requires closed rings.
 
 ## Build a polygon with a hole
 
-Supply the outer ring first and put interior rings in `holes`.
-`linearRingCoordinates` repeats the starting position at the end when needed.
-Use counterclockwise order for the exterior and clockwise order for holes, or call
-`ensureFollowsRightHandSideRule()` on the geometry to adjust the winding.
-[GeoJSON polygon specification](https://www.rfc-editor.org/rfc/rfc7946#section-3.1.6)
+To exclude a courtyard from a building, pass its ring in `holes`.
+`linearRingCoordinates` closes the ring by repeating the first point
+if needed.
 
 ```kotlin
 val courtyard = linearRingCoordinates(
@@ -67,14 +62,16 @@ polygon(
 
 [Open the polygon and courtyard on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.4%2C52.5%5D%2C%5B13.403%2C52.5%5D%2C%5B13.403%2C52.503%5D%2C%5B13.4%2C52.503%5D%2C%5B13.4%2C52.5%5D%5D%2C%5B%5B13.401%2C52.501%5D%2C%5B13.401%2C52.502%5D%2C%5B13.402%2C52.502%5D%2C%5B13.402%2C52.501%5D%2C%5B13.401%2C52.501%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
 
-Ring builders check closure and minimum length. Check for self-intersections and verify that holes are inside the exterior when accepting untrusted input.
+The [GeoJSON specification](https://www.rfc-editor.org/rfc/rfc7946#section-3.1.6) calls for counterclockwise exterior rings and clockwise holes. Call `ensureFollowsRightHandSideRule()` to adjust the winding.
+
+Ring builders check closure and minimum length. For external data, also check that the rings do not cross themselves and that each hole lies inside the exterior.
 
 ## Serialize and parse
 
-Use `kotlinx.serialization.json.Json` to encode and decode the model.
-When you decode into `Geometry`, the GeoJSON `type` member selects the concrete
-geometry class. Use `Feature` or `FeatureCollection` when the enclosing object
-has one of those types.
+Choose the Kotlin type that matches the outermost JSON object.
+For a geometry, `Json.decodeFromString<Geometry>` reads the `type` field
+to decide which shape to create. For a feature or collection, decode
+to `Feature` or `FeatureCollection` instead.
 
 ```kotlin
 val value: Geometry = lonLat(13.3777, 52.51627).geometry()
@@ -87,25 +84,14 @@ Json.decodeFromString<Geometry>(json)
 {"coordinates":[13.3777,52.51627],"type":"Point"}
 ```
 
-```geojson
-{"features":[{"geometry":{"coordinates":[13.3777,52.51627],"type":"Point"},"type":"Feature"}],"type":"FeatureCollection"}
-```
-
-[Open the decoded point on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.3777%2C52.51627%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
-
 ## Open a result on a map
 
-Both `Geometry` and `FeatureCollection` have a `geoJsonIOUrl` extension. The link encodes the GeoJSON in its fragment. Use it for small examples. For large results, write the GeoJSON to a file and open it in a map viewer.
+Use `geoJsonIOUrl` on a `Geometry` or `FeatureCollection` to create a geojson.io link. The URL contains the entire GeoJSON document, so use a file for large datasets.
 
 ```kotlin
 val point = lonLat(13.3777, 52.51627).geometry()
-val url = point.geoJsonIOUrl.toString()
-println(url.startsWith("https://geojson.io/"))
+println(point.geoJsonIOUrl)
 point
-```
-
-```text
-true
 ```
 
 ```geojson
