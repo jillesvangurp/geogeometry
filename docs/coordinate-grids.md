@@ -160,4 +160,32 @@ Try `MgrsPrecision.TEN_M` to narrow the square to 10 meters on each side.
 
 [Open Brandenburg Gate and its grid square on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.364414%2C52.509806%5D%2C%5B13.379143%2C52.510009%5D%2C%5B13.378812%2C52.518995%5D%2C%5B13.36408%2C52.518793%5D%2C%5B13.364414%2C52.509806%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%221%20km%20grid%20square%22%2C%22stroke%22%3A%22%5Cu00230f766e%22%2C%22stroke-width%22%3A2.0%2C%22fill%22%3A%22%5Cu00230f766e%22%2C%22fill-opacity%22%3A0.12%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.3777%2C52.51627%5D%2C%22type%22%3A%22Point%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Brandenburg%20Gate%22%2C%22marker-color%22%3A%22%5Cu0023b45309%22%2C%22marker-size%22%3A%22small%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.364414%2C52.509806%5D%2C%22type%22%3A%22Point%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Decoded%20southwest%20corner%22%2C%22marker-color%22%3A%22%5Cu00230f766e%22%2C%22marker-size%22%3A%22small%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
 
-The MGRS and USNG round trips shown here are for UTM latitudes. For polar coordinates, use the UPS conversion directly. `parseMgrs` searches for a matching reference inside the input string, so use additional validation if you require an exact input format.
+When starting from longitude and latitude, call `toMgrs()` directly.
+`toUtmCoordinate()` rounds to centimeters, which can move a point just
+short of a grid line into the next cell. Within the UTM latitude range,
++180° and −180° both use zone 01. The formatter pads zones 1 through 9
+with a leading zero. The parser accepts either spelling.
+
+The Arctic Ocean point from the second map uses UPS. Its MGRS reference
+starts with the polar band Z, followed by the two square letters.
+Polar references omit the numeric zone.
+
+```kotlin
+val arctic = latLon(84.5, 15.0)
+val reference = arctic.toMgrs().mgrs()
+val corner = requireNotNull(reference.parseMgrs()).toPointCoordinate()
+println(reference)
+val distanceCm = (arctic.distanceTo(corner) * 100).roundToInt()
+println("Distance to southwest corner: $distanceCm cm")
+```
+
+```text
+ZBB5815909740
+Distance to southwest corner: 89 cm
+```
+
+`parseMgrs` searches text for the first matching reference. It accepts
+uppercase compact or spaced references with one to five digits per axis.
+It checks the zone, square letters and row range. To require an exact
+input format or verify a position against a zone boundary, validate
+those separately.

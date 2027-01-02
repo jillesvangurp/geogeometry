@@ -166,6 +166,32 @@ internal fun Kotlin4Example.coordinateGrids() {
                 ),
             ),
         )
-        +"The MGRS and USNG round trips shown here are for UTM latitudes. For polar coordinates, use the UPS conversion directly. `parseMgrs` searches for a matching reference inside the input string, so use additional validation if you require an exact input format."
+        +"""
+            When starting from longitude and latitude, call `toMgrs()` directly.
+            `toUtmCoordinate()` rounds to centimeters, which can move a point just
+            short of a grid line into the next cell. Within the UTM latitude range,
+            +180° and −180° both use zone 01. The formatter pads zones 1 through 9
+            with a leading zero. The parser accepts either spelling.
+        """
+        +"""
+            The Arctic Ocean point from the second map uses UPS. Its MGRS reference
+            starts with the polar band Z, followed by the two square letters.
+            Polar references omit the numeric zone.
+        """
+        output(example {
+            val arctic = latLon(84.5, 15.0)
+            val reference = arctic.toMgrs().mgrs()
+            val corner = requireNotNull(reference.parseMgrs()).toPointCoordinate()
+            println(reference)
+            val distanceCm = (arctic.distanceTo(corner) * 100).roundToInt()
+            println("Distance to southwest corner: $distanceCm cm")
+        })
+        +"""
+            `parseMgrs` searches text for the first matching reference. It accepts
+            uppercase compact or spaced references with one to five digits per axis.
+            It checks the zone, square letters and row range. To require an exact
+            input format or verify a position against a zone boundary, validate
+            those separately.
+        """
     }
 }

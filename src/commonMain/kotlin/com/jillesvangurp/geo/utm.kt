@@ -16,6 +16,7 @@ import com.jillesvangurp.geo.GeoGeometry.Companion.fromRadians
 import com.jillesvangurp.geo.GeoGeometry.Companion.roundDecimals
 import com.jillesvangurp.geo.GeoGeometry.Companion.toRadians
 import com.jillesvangurp.geojson.PointCoordinates
+import com.jillesvangurp.geojson.isValid
 import com.jillesvangurp.geojson.latitude
 import com.jillesvangurp.geojson.longitude
 import com.jillesvangurp.geojson.normalize
@@ -95,7 +96,8 @@ private val K08: Double = K07 * K0
  * Class representing UTM or UPS coordinates.
  *
  * Which coordinate system is applicable can be determined from the latitude letter. Use the [isUps]
- * and [isUtm] functions for this. There are separate conversion functions for both coordinate system.
+ * and [isUtm] properties for this. For UPS, [longitudeZone] is an internal convention
+ * (30 west, 31 east). UPS grid references use only the band letter.
  *
  * Or you can use [toUtmOrUps] and [toPointCoordinates] and it will choose between the coordinate systems for you.
  *
@@ -111,171 +113,53 @@ data class UtmCoordinate(
     }
 }
 
-val UtmCoordinate.isUps get() = latitudeZoneLetter in listOf('A', 'B', 'Y', 'Z')
-val UtmCoordinate.isUtm get() = !isUps
+internal const val UTM_BANDS = "CDEFGHJKLMNPQRSTUVWX"
+internal const val UPS_BANDS = "ABYZ"
+
+val UtmCoordinate.isUps get() = latitudeZoneLetter in UPS_BANDS
+val UtmCoordinate.isUtm get() = latitudeZoneLetter in UTM_BANDS
 
 val UtmCoordinate.isSouth get() = latitudeZoneLetter < 'N'
 val UtmCoordinate.isNorth get() = !isSouth
 
-internal val utmRegex = "(([0-9]{1,2})\\s*([a-zA-Z])\\s+(\\d*\\.?\\d+)\\s+(\\d*\\.?\\d+))".toRegex()
+// UTM text parsing checks syntax only. A band letter also allows our UPS references to round-trip.
+internal val utmRegex = """([0-9]{1,2})\s*([a-zA-Z])\s+([0-9]*\.[0-9]+|[0-9]+)\s+([0-9]*\.[0-9]+|[0-9]+)""".toRegex()
 
-fun String.parseUTM(): UtmCoordinate? {
-    return utmRegex.matchEntire(this)?.let {
-        UtmCoordinate(
-            longitudeZone = it.groups[2]!!.value.toInt(),
-            latitudeZoneLetter = it.groups[3]!!.value.uppercase()[0],
-            easting = it.groups[4]!!.value.toDouble(),
-            northing = it.groups[5]!!.value.toDouble()
-        )
+private fun MatchResult.gridCoordinate(): UtmCoordinate? {
+    val (zone, band, east, north) = destructured
+    val easting = east.toDoubleOrNull()?.takeIf { it.isFinite() } ?: return null
+    val northing = north.toDoubleOrNull()?.takeIf { it.isFinite() } ?: return null
+    return UtmCoordinate(zone.toInt(), band[0].uppercaseChar(), easting, northing)
+}
+
+fun String.parseUTM(): UtmCoordinate? = utmRegex.matchEntire(this)?.gridCoordinate()
+
+fun String.findUTMCoordinates(): List<UtmCoordinate> = utmRegex.findAll(this).mapNotNull { match ->
+    if (getOrNull(match.range.first - 1)?.isDigit() == true) null else match.gridCoordinate()
+}.toList()
+
+val String.utmAsWgs84Coordinate get() = parseUTM()?.takeIf {
+    it.isUps || (it.isUtm && it.longitudeZone in 1..60)
+}?.toPointCoordinates()
+
+private fun utmBand(latitude: Double): Char {
+    // Band X extends from 72° through 84°.
+    val index = floor(latitude / 8.0).toInt() + 10
+    return UTM_BANDS[index.coerceAtMost(UTM_BANDS.lastIndex)]
+}
+
+private fun utmZone(longitude: Double, band: Char): Int = when {
+    band == 'V' && longitude >= 3 && longitude < 12 -> 32
+    band == 'X' && longitude >= 0 && longitude < 42 -> when {
+        longitude < 9 -> 31
+        longitude < 21 -> 33
+        longitude < 33 -> 35
+        else -> 37
     }
+    else -> floor(longitude / 6.0).toInt() + 31
 }
 
-fun String.findUTMCoordinates(): List<UtmCoordinate> {
-    return utmRegex.findAll(this).map {
-        UtmCoordinate(
-            longitudeZone = it.groups[2]!!.value.toInt(),
-            latitudeZoneLetter = it.groups[3]!!.value.uppercase()[0],
-            easting = it.groups[4]!!.value.toDouble(),
-            northing = it.groups[5]!!.value.toDouble()
-        )
-    }.toList()
-}
-
-val String.utmAsWgs84Coordinate get() = parseUTM()?.utmToPointCoordinates()
-
-/**
- * Returns true if the position indicated by the coordinates is
- * north of the northern limit of the UTM grid (84 degrees).
- */
-private fun isNorthPolar(latLong: PointCoordinates): Boolean {
-    return latLong.latitude > 84.0
-}
-
-/**
- * Returns true if the position indicated by the coordinates is
- * south of the southern limit of the UTM grid (-80 degrees).
- */
-private fun isSouthPolar(latLong: PointCoordinates): Boolean {
-    return latLong.latitude < -80.0
-}
-
-/**
- * Returns the UTM/UPS latitude zone identifier for the specified coordinates.
- *
- * @param latLong The coordinates.
- * @return the latitude zone character.
- */
-private fun getLatitudeZoneLetter(latLong: PointCoordinates): Char {
-    return if (isNorthPolar(latLong)) {
-        if (latLong.longitude < 0) {
-            return 'Y';
-        } else {
-            return 'Z';
-        }
-    } else {
-        if (isSouthPolar(latLong)) {
-            if (latLong.longitude < 0) {
-                return 'A';
-            } else {
-                return 'B';
-            }
-        } else {
-            val latitude = latLong.latitude
-            when {
-                latitude < -72 -> 'C'
-                latitude < -64 -> 'D'
-                latitude < -56 -> 'E'
-                latitude < -48 -> 'F'
-                latitude < -40 -> 'G'
-                latitude < -32 -> 'H'
-                latitude < -24 -> 'J'
-                latitude < -16 -> 'K'
-                latitude < -8 -> 'L'
-                latitude < 0 -> 'M'
-                latitude < 8 -> 'N'
-                latitude < 16 -> 'P'
-                latitude < 24 -> 'Q'
-                latitude < 32 -> 'R'
-                latitude < 40 -> 'S'
-                latitude < 48 -> 'T'
-                latitude < 56 -> 'U'
-                latitude < 64 -> 'V'
-                latitude < 72 -> 'W'
-                else -> 'X'
-            }
-        }
-    }
-}
-
-/**
- * Returns the UTM/UPS longitude zone number for the specified
- * coordinates.
- *
- * @param latLong  The coordinates.
- * @return the longitude zone number.
- */
-private fun getLongitudeZone(latLong: PointCoordinates): Int {
-
-    // UPS longitude zones
-    val longitude = latLong.longitude
-    return if (isNorthPolar(latLong) || isSouthPolar(latLong)) {
-        if (longitude < 0.0) {
-            30
-        } else {
-            31
-        }
-    } else {
-        val latitudeZone: Char = getLatitudeZoneLetter(latLong)
-        when {
-            latitudeZone == 'X' && longitude > 0.0 && longitude < 42.0 -> {
-                // X latitude exceptions
-                when {
-                    longitude < 9.0 -> {
-                        31
-                    }
-
-                    longitude < 21.0 -> {
-                        33
-                    }
-
-                    longitude < 33.0 -> {
-                        35
-                    }
-
-                    else -> {
-                        37
-                    }
-                }
-            }
-
-            latitudeZone == 'V' && longitude > 0.0 && longitude < 12.0 -> {
-                // V latitude exceptions
-                if (longitude < 3.0) {
-                    31
-                } else {
-                    32
-                }
-            }
-
-            else -> {
-                ((longitude + 180) / 6).toInt() + 1
-            }
-        }
-    }
-}
-
-/**
- * Returns the central meridian (in radians) for the specified
- * UTM/UPS zone.
- * @param longitudeZone The UTM/UPS longitude zone number.
- * @param latitudeZone  The UTM/UPS latitude zone character.
- * @return The central meridian for the specified zone.
- */
-private fun getCentralMeridian(longitudeZone: Int, latitudeZone: Char): Double {
-    // polar zones
-    if (latitudeZone < 'C' || latitudeZone > 'X') {
-        return 0.0
-    }
+private fun getCentralMeridian(longitudeZone: Int): Double {
     // The Norway (V) and Svalbard (X) exceptions only move the zone boundaries.
     // The central meridian always follows from the zone number.
     return toRadians(((longitudeZone - 1) * 6 - 180 + 3).toDouble())
@@ -284,25 +168,31 @@ private fun getCentralMeridian(longitudeZone: Int, latitudeZone: Char): Double {
 /**
  * Converts to UTM or UPS and selects the coordinate system based on the latitude.
  */
-fun PointCoordinates.toUtmOrUps(): UtmCoordinate {
-    return if (latitude < UTM_SOUTHERN_LIMIT || latitude > UTM_NORTHERN_LIMIT) {
-        toUpsCoordinate()
-    } else {
-        toUtmCoordinate()
-    }
+fun PointCoordinates.toUtmOrUps(): UtmCoordinate = projectGrid(roundUtm = true)
+
+internal fun PointCoordinates.projectGrid(roundUtm: Boolean): UtmCoordinate {
+    require(size >= 2) { "Expected longitude and latitude" }
+    return if (latitude in UTM_SOUTHERN_LIMIT..UTM_NORTHERN_LIMIT) projectUtm(roundUtm) else toUpsCoordinate()
 }
 
 fun UtmCoordinate.toPointCoordinates(): PointCoordinates {
     return if (isUps) upsToPointCoordinates() else utmToPointCoordinates()
 }
 
-fun PointCoordinates.toUtmCoordinate(): UtmCoordinate {
+/** UTM grid coordinates rounded to centimeters. */
+fun PointCoordinates.toUtmCoordinate(): UtmCoordinate = projectUtm(roundUtm = true)
+
+// MGRS must truncate the projected position before any rounding to centimeters.
+private fun PointCoordinates.projectUtm(roundUtm: Boolean): UtmCoordinate {
+    require(size >= 2 && isValid()) { "Expected a valid WGS 84 point" }
     if (latitude < UTM_SOUTHERN_LIMIT || latitude > UTM_NORTHERN_LIMIT) {
         error("$latitude is outside UTM supported latitude range of $UTM_SOUTHERN_LIMIT - $UTM_NORTHERN_LIMIT. You should use the UPS coordinate system")
     }
 
-    val latitudeZone: Char = getLatitudeZoneLetter(this)
-    val longitudeZone: Int = getLongitudeZone(this)
+    // +180° and -180° are the same meridian. Use zone 1 and measure from -177° in both cases.
+    val lon = if (longitude == 180.0) -180.0 else longitude
+    val latitudeZone = utmBand(latitude)
+    val longitudeZone = utmZone(lon, latitudeZone)
     val phi: Double = toRadians(this.latitude)
     val cosPhi = cos(phi)
     val cos2Phi = cosPhi * cosPhi
@@ -349,8 +239,8 @@ fun PointCoordinates.toUtmCoordinate(): UtmCoordinate {
     // Seventh-order easting term (T9), https://pubs.usgs.gov/tm/13/b1/pdf/tm13-b1.pdf#page=17
     val t9 = (kn2 * cos7Phi / 5040.0
             * (61.0 - 479.0 * tan2Phi + 179.0 * tan4Phi - tan6Phi))
-    val lambda: Double = toRadians(this.longitude)
-    val lambda0 = getCentralMeridian(longitudeZone, latitudeZone)
+    val lambda: Double = toRadians(lon)
+    val lambda0 = getCentralMeridian(longitudeZone)
     val dL = lambda - lambda0
     val dL2 = dL * dL
     val dL3 = dL2 * dL
@@ -373,13 +263,15 @@ fun PointCoordinates.toUtmCoordinate(): UtmCoordinate {
     return UtmCoordinate(
         longitudeZone = longitudeZone,
         latitudeZoneLetter = latitudeZone,
-        easting = easting.roundDecimals(2),
-        northing = northing.roundDecimals(2)
+        easting = if (roundUtm) easting.roundDecimals(2) else easting,
+        northing = if (roundUtm) northing.roundDecimals(2) else northing
     )
 }
 
 
 fun UtmCoordinate.utmToPointCoordinates(): PointCoordinates {
+    require(isUtm && longitudeZone in 1..60) { "Expected a UTM zone and latitude band" }
+    require(easting.isFinite() && northing.isFinite()) { "Expected finite grid coordinates" }
     val northing: Double = if (this.latitudeZoneLetter < 'N') {
         // southern hemisphere
         this.northing - UTM_FALSE_NORTHING
@@ -431,9 +323,7 @@ fun UtmCoordinate.utmToPointCoordinates(): PointCoordinates {
     val nu3 = nu2 * nu
     val nu5 = nu3 * nu2
     val nu7 = nu5 * nu2
-    val lambda0 = getCentralMeridian(
-        this.longitudeZone, this.latitudeZoneLetter
-    )
+    val lambda0 = getCentralMeridian(longitudeZone)
     val dE: Double = this.easting - UTM_FALSE_EASTING
     val dE2 = dE * dE
     val dE3 = dE2 * dE
@@ -474,13 +364,12 @@ fun UtmCoordinate.utmToPointCoordinates(): PointCoordinates {
  * Converts a WGS 84 point north of 84° N or south of 80° S to UPS.
  */
 fun PointCoordinates.toUpsCoordinate(): UtmCoordinate {
+    require(size >= 2 && isValid()) { "Expected a valid WGS 84 point" }
     if (latitude in UTM_SOUTHERN_LIMIT..UTM_NORTHERN_LIMIT) {
         error("$latitude is outside UPS supported latitude range of [-90 - $UTM_SOUTHERN_LIMIT] or [$UTM_NORTHERN_LIMIT - 90]. You should use UTM")
     }
 
     val ellipsoid = ReferenceEllipsoid.WGS84
-    val latitudeZone: Char = getLatitudeZoneLetter(this)
-    val longitudeZone = getLongitudeZone(this)
     val latitude: Double = toRadians(latitude)
     val sign = sign(latitude)
     val phi = abs(latitude)
@@ -501,13 +390,22 @@ fun PointCoordinates.toUpsCoordinate(): UtmCoordinate {
         falseNorthing + radius * cos(lambda)
     }
     val falseEasting = UPS_FALSE_EASTING
-    val easting = falseEasting + radius * sin(lambda)
-    return UtmCoordinate(longitudeZone, latitudeZone, easting, northing)
+    // At the poles and on the antimeridian the easting is exactly on the grid axis.
+    val easting = if (abs(longitude) == 180.0) falseEasting else falseEasting + radius * sin(lambda)
+    val west = easting < falseEasting
+    val band = if (sign > 0) {
+        if (west) 'Y' else 'Z'
+    } else {
+        if (west) 'A' else 'B'
+    }
+    return UtmCoordinate(if (west) 30 else 31, band, easting, northing)
 }
 
 fun UtmCoordinate.upsToPointCoordinates(): PointCoordinates {
     val ellipsoid = ReferenceEllipsoid.WGS84
-    val northernHemisphere: Boolean = latitudeZoneLetter > 'N'
+    require(isUps) { "Expected a UPS band" }
+    require(easting.isFinite() && northing.isFinite()) { "Expected finite grid coordinates" }
+    val northernHemisphere = isNorth
     val dN: Double = (northing - UPS_FALSE_NORTHING)
     val dE: Double = (easting - UPS_FALSE_EASTING)
     // check for zeroes (the poles)

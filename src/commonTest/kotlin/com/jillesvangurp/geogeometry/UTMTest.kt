@@ -197,40 +197,19 @@ class UTMTest {
 
     @Test
     fun testLotsOfUtmCoordinates() {
-        // important test that verifies that we can convert our own utm coordinates back consistently
-        // it might still be wrong but at least we're being consistent :-)
-        fun Random.supportedUtmCoordinate(): DoubleArray {
-            return lonLat(
-                nextDouble(-180.0, 180.0).roundDecimals(4),
-                nextDouble(-80.0, 84.0).roundDecimals(4)
-            )
-        }
-
-        assertSoftly {
-            repeat(100000) {
-                Random.supportedUtmCoordinate().let { p ->
-                    val toUTM = p.toUtmCoordinate()
-
-                    runCatching {
-                        val convertedBack = toUTM.utmToPointCoordinates()
-                        withClue("${p.stringify()} -> ${convertedBack.stringify()} - $toUTM") {
-                            convertedBack.distanceTo(p) shouldBeLessThan 1.0
-                        }
-                    }
-
-                    val toMgrs = toUTM.toMgrs()
-                    withClue("${p.latitude},${p.longitude} $toMgrs") {
-                        MgrsPrecision.entries.forEach {precision ->
-                            withClue(precision) {
-                                toMgrs.usng(precision).parseMgrs()!!.toPointCoordinate().distanceTo(p) shouldBeLessThan 2.0 * precision.meters
-                            }
-                        }
-                    }
-
-                    val newUtm = toMgrs.toUtm()
-                    withClue("${p.latitude},${p.longitude} $toUTM | $toMgrs | $newUtm") {
-                        // rounding errors can add up to 2 meters but close enough
-                        newUtm.toPointCoordinates().distanceTo(p) shouldBeLessThan 2.0
+        val random = Random(31)
+        repeat(100_000) {
+            val point = random.point(-80.0, 84.0)
+            val utm = point.toUtmCoordinate()
+            withClue(point.stringify()) {
+                utm.utmToPointCoordinates() shouldBeNear point
+                val mgrs = utm.toMgrs()
+                mgrs.toPointCoordinate().distanceTo(point) shouldBeLessThan 2.0
+                for (precision in MgrsPrecision.entries) {
+                    val reference = mgrs.usng(precision)
+                    withClue(reference) {
+                        val decoded = requireNotNull(reference.parseMgrs()).toPointCoordinate()
+                        decoded.distanceTo(point) shouldBeLessThan 2.0 * precision.meters
                     }
                 }
             }
@@ -239,62 +218,35 @@ class UTMTest {
 
     @Test
     fun testLotsOfUpsCoordinates() {
-        // important test that verifies that we can convert our own utm coordinates back consistently
-        // it might still be wrong but at least we're being consistent :-)
-        fun Random.supportedUpsCoordinate(): DoubleArray {
-            return lonLat(
-                nextDouble(-180.0, 180.0).roundDecimals(4),
-                if (nextBoolean()) nextDouble(-90.0, -80.001).roundDecimals(4) else nextDouble(
-                    84.001,
-                    90.0
-                ).roundDecimals(4)
-            )
-        }
-
+        val random = Random(90)
         val letters = mutableSetOf<Char>()
-        assertSoftly {
-            repeat(100000) {
-                Random.supportedUpsCoordinate().let { p ->
-                    val toUTM = p.toUpsCoordinate()
-                    letters.add(toUTM.latitudeZoneLetter)
-                    runCatching {
-                        val convertedBack = toUTM.upsToPointCoordinates()
-                        withClue("${p.stringify()} -> ${convertedBack.stringify()} - $toUTM") {
-                            convertedBack.distanceTo(p) shouldBeLessThan 1.0
-                        }
-                    }
-                }
+        repeat(100_000) {
+            val point = if (random.nextBoolean()) random.point(-90.0, -80.001) else random.point(84.001, 90.0)
+            val ups = point.toUpsCoordinate()
+            letters.add(ups.latitudeZoneLetter)
+            withClue(point.stringify()) {
+                ups.upsToPointCoordinates() shouldBeNear point
+                ups.toMgrs().toPointCoordinate().distanceTo(point) shouldBeLessThan 2.0
             }
         }
-        println(letters)
+        letters shouldBe setOf('A', 'B', 'Y', 'Z')
     }
 
     @Test
     fun testLotsOfCoordinates() {
-        // double check we are consistent across the utm and ups coordinate systems
-        fun Random.supportedUpsCoordinate(): DoubleArray {
-            return lonLat(
-                nextDouble(-180.0, 180.0).roundDecimals(4),
-                nextDouble(-90.0, 90.0).roundDecimals(4)
-            )
-        }
-
-        assertSoftly {
-            repeat(100000) {
-                Random.supportedUpsCoordinate().let { p ->
-                    val toUTM = p.toUtmOrUps()
-                    runCatching {
-                        val convertedBack = toUTM.toPointCoordinates()
-                        withClue("${p.stringify()} -> ${convertedBack.stringify()} - $toUTM") {
-                            convertedBack.let { out ->
-                                out.distanceTo(p) shouldBeLessThan 1.0
-                            }
-                        }
-                    }
-                }
+        val random = Random(84)
+        repeat(100_000) {
+            val point = random.point(-90.0, 90.0)
+            withClue(point.stringify()) {
+                point.toUtmOrUps().toPointCoordinates() shouldBeNear point
             }
         }
     }
+
+    private fun Random.point(south: Double, north: Double) = lonLat(
+        nextDouble(-180.0, 180.0).roundDecimals(4),
+        nextDouble(south, north).roundDecimals(4),
+    )
 
     @Test
     fun unSupportedCoordinates() {
