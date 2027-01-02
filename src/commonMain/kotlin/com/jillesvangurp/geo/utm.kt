@@ -346,7 +346,8 @@ fun PointCoordinates.toUtmCoordinate(): UtmCoordinate {
     val t8 = (kn2 * cos5Phi / 120.0
             * (5.0 - 18.0 * tan2Phi + tan4Phi + 14.0 * e2c2 - 58.0 * t2e2c2
             + 13.0 * e4c4 - 64.0 * t2e4c4 + 4.0 * e6c6 - 24.0 * t2e6c6))
-    val t9 = (kn2 * cos7Phi / 50.40
+    // Seventh-order easting term (T9), https://pubs.usgs.gov/tm/13/b1/pdf/tm13-b1.pdf#page=17
+    val t9 = (kn2 * cos7Phi / 5040.0
             * (61.0 - 479.0 * tan2Phi + 179.0 * tan4Phi - tan6Phi))
     val lambda: Double = toRadians(this.longitude)
     val lambda0 = getCentralMeridian(longitudeZone, latitudeZone)
@@ -470,15 +471,7 @@ fun UtmCoordinate.utmToPointCoordinates(): PointCoordinates {
 }
 
 /**
- * Converts to UPS format.
- *
- * IMPORTANT This code was adapted from the same source that I got the UTM conversion from.
- *
- * However:
- *
- * - the original did not include usable tests
- * - I've not been able to find an authoritative source of any example UPS coordinates to test with
- * - I've found and fixed several bugs in the UTM implementation where I did have access to those
+ * Converts a WGS 84 point north of 84° N or south of 80° S to UPS.
  */
 fun PointCoordinates.toUpsCoordinate(): UtmCoordinate {
     if (latitude in UTM_SOUTHERN_LIMIT..UTM_NORTHERN_LIMIT) {
@@ -547,16 +540,7 @@ fun UtmCoordinate.upsToPointCoordinates(): PointCoordinates {
     val dBar = 4279 * e8 / 161280.0
     val c0: Double = (2.0 * a / sqrt(1.0 - e2)
             * ((1.0 - e) / (1.0 + e)).pow(e / 2.0))
-    val r: Double = if (dE == 0.0) {
-        dN
-    } else if (dN == 0.0) {
-        dE
-    } else if (dN < dE) {
-        dE / sin(longitude)
-    } else {
-        dN / cos(longitude)
-    }
-    val radius = abs(r)
+    val radius = hypot(dE, dN)
     val chi: Double = PI / 2.0 - 2.0 * atan2(radius, UPS_SCALE_FACTOR * c0)
     val phi = chi + aBar * sin(2.0 * chi) + (bBar
             * sin(4.0 * chi)) + cBar * sin(6.0 * chi) + (dBar

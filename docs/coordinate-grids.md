@@ -8,72 +8,118 @@ Convert field reports and survey data into longitude and latitude for a map, or 
 
 These examples use `com.jillesvangurp.geo.*`, `com.jillesvangurp.geojson.*`, and `kotlin.math.roundToInt`.
 
-## Convert between WGS 84 and UTM or UPS
-
-UTM (Universal Transverse Mercator) divides the globe into longitude zones.
-UPS (Universal Polar Stereographic) covers the polar regions. Both express
-positions in meters as an easting and a northing. Retain the zone and band
-along with the numbers, since different grid zones can reuse the same values.
+`toUtmOrUps()` chooses a grid from the latitude. GeoGeometry uses UTM
+(Universal Transverse Mercator) from 80°S through 84°N and UPS (Universal
+Polar Stereographic) beyond those limits. Both give an easting and a
+northing in meters. Keep the grid designation with the numbers.
 [GeographicLib UTM and UPS reference](https://geographiclib.sourceforge.io/C++/doc/classGeographicLib_1_1UTMUPS.html)
 
-```kotlin
-val gate = latLon(52.51627, 13.37770)
-val utm = gate.toUtmOrUps()
+## Compare two positions in the same UTM zone
 
-println("UTM: ${utm.longitudeZone}${utm.latitudeZoneLetter}")
-println("${utm.easting.roundToInt()} m E, ${utm.northing.roundToInt()} m N")
-utm.toPointCoordinates().geometry()
+Brandenburg Gate and Alexanderplatz are both in UTM zone 33, latitude
+band U. Subtract their grid coordinates to see how far east and north
+Alexanderplatz lies from the gate along the grid axes.
+
+```kotlin
+val gate = latLon(52.51627, 13.37770).toUtmOrUps()
+val alex = latLon(52.52198, 13.41320).toUtmOrUps()
+
+println("Gate: ${gate.longitudeZone}${gate.latitudeZoneLetter}")
+println("${gate.easting.roundToInt()} m E, ${gate.northing.roundToInt()} m N")
+println("From Brandenburg Gate to Alexanderplatz:")
+println("East: ${(alex.easting - gate.easting).roundToInt()} m")
+println("North: ${(alex.northing - gate.northing).roundToInt()} m")
+gate.toPointCoordinates() to alex.toPointCoordinates()
 ```
 
 ```text
-UTM: 33U
+Gate: 33U
 389918 m E, 5819699 m N
+From Brandenburg Gate to Alexanderplatz:
+East: 2423 m
+North: 582 m
 ```
+
+Both pins show the positions after `toPointCoordinates()` converts them
+back to WGS 84 in GeoJSON order `[longitude, latitude]`. Start at
+Brandenburg Gate on the left. Alexanderplatz is much farther east than
+north of the gate, so its pin is well to the right and only a little higher.
 
 ```geojson
-{"features":[{"geometry":{"coordinates":[13.3777,52.51627],"type":"Point"},"type":"Feature"}],"type":"FeatureCollection"}
+{"features":[{"geometry":{"coordinates":[13.3777,52.51627],"type":"Point"},"properties":{"title":"Brandenburg Gate · UTM 33U","marker-color":"#b45309","marker-size":"small"},"type":"Feature"},{"geometry":{"coordinates":[13.4132,52.52198],"type":"Point"},"properties":{"title":"Alexanderplatz · UTM 33U","marker-color":"#0f766e","marker-size":"small"},"type":"Feature"}],"type":"FeatureCollection"}
 ```
 
-[Open the point converted back from UTM on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.3777%2C52.51627%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
+[Open both Berlin landmarks on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.3777%2C52.51627%5D%2C%22type%22%3A%22Point%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Brandenburg%20Gate%20%C2%B7%20UTM%2033U%22%2C%22marker-color%22%3A%22%5Cu0023b45309%22%2C%22marker-size%22%3A%22small%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.4132%2C52.52198%5D%2C%22type%22%3A%22Point%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Alexanderplatz%20%C2%B7%20UTM%2033U%22%2C%22marker-color%22%3A%22%5Cu00230f766e%22%2C%22marker-size%22%3A%22small%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
 
-`toUtmOrUps()` uses UTM from 80° south through 84° north, and UPS beyond
-those limits. `UtmCoordinate` represents either grid, and
-`toPointCoordinates()` chooses the inverse using the band letter.
-If you already know the grid, use `toUtmCoordinate()` or `toUpsCoordinate()`.
+## Cross the northern UTM limit into UPS
+
+What changes when you cross 84°N? Compare the Svalbard Museum in
+Longyearbyen with a point almost due north of it in the Arctic Ocean.
+`toUtmOrUps()` selects a different grid for each point. The grids have
+different origins, so subtracting their eastings and northings would
+give misleading distances.
 
 ```kotlin
-val arctic = latLon(84.5, 15.0)
-val ups = arctic.toUtmOrUps()
-println(ups.isUps)
-ups.toPointCoordinates().geometry()
+val museum = latLon(78.222378, 15.652313).toUtmOrUps()
+val offshore = latLon(84.5, 15.0).toUtmOrUps()
+
+fun gridName(grid: UtmCoordinate) = if (grid.isUps) {
+  "UPS ${grid.latitudeZoneLetter}"
+} else {
+  "UTM ${grid.longitudeZone}${grid.latitudeZoneLetter}"
+}
+println("Museum: ${gridName(museum)}")
+println("Offshore: ${gridName(offshore)}")
+val east = offshore.easting.roundToInt()
+println("$east m E, ${offshore.northing.roundToInt()} m N")
+val point = offshore.toPointCoordinates()
+println(point.map { GeoGeometry.roundToDecimals(it, 6) })
+museum.toPointCoordinates() to point
 ```
 
 ```text
-true
+Museum: UTM 33X
+Offshore: UPS Z
+2158159 m E, 1409741 m N
+[15.0, 84.5]
 ```
+
+The line marks the northern limit of UTM at 84°N. The lower pin is
+the museum on Svalbard (UTM 33X). We chose a point in the Arctic Ocean
+for the upper pin, half a degree beyond the line (UPS Z). Its coordinates
+after conversion back to WGS 84 are `[15.0, 84.5]`, the original
+longitude and latitude.
 
 ```geojson
-{"features":[{"geometry":{"coordinates":[15.0,84.5],"type":"Point"},"type":"Feature"}],"type":"FeatureCollection"}
+{"features":[{"geometry":{"coordinates":[[0.0,84.0],[30.0,84.0]],"type":"LineString"},"properties":{"title":"Northern UTM limit · 84°N","stroke":"#6d28d9","stroke-width":2.0,"fill":"#6d28d9","fill-opacity":0.0},"type":"Feature"},{"geometry":{"coordinates":[15.652313,78.222378],"type":"Point"},"properties":{"title":"Svalbard Museum · UTM 33X","marker-color":"#b45309","marker-size":"small"},"type":"Feature"},{"geometry":{"coordinates":[15.0,84.5],"type":"Point"},"properties":{"title":"Arctic Ocean · UPS Z","marker-color":"#0f766e","marker-size":"small"},"type":"Feature"}],"type":"FeatureCollection"}
 ```
 
-[Open the point converted back from UPS on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B15.0%2C84.5%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
+[Open Svalbard, the UTM limit and the UPS position on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B0.0%2C84.0%5D%2C%5B30.0%2C84.0%5D%5D%2C%22type%22%3A%22LineString%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Northern%20UTM%20limit%20%C2%B7%2084%C2%B0N%22%2C%22stroke%22%3A%22%5Cu00236d28d9%22%2C%22stroke-width%22%3A2.0%2C%22fill%22%3A%22%5Cu00236d28d9%22%2C%22fill-opacity%22%3A0.0%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B15.652313%2C78.222378%5D%2C%22type%22%3A%22Point%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Svalbard%20Museum%20%C2%B7%20UTM%2033X%22%2C%22marker-color%22%3A%22%5Cu0023b45309%22%2C%22marker-size%22%3A%22small%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B15.0%2C84.5%5D%2C%22type%22%3A%22Point%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Arctic%20Ocean%20%C2%B7%20UPS%20Z%22%2C%22marker-color%22%3A%22%5Cu00230f766e%22%2C%22marker-size%22%3A%22small%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
 
-The sample stays within the latitude range of Web Mercator. Use a polar map projection for positions closer to the poles.
+GitHub displays the points in Web Mercator, which cuts off near 85°N.
+Use a polar map projection for positions closer to the pole.
+
+`UtmCoordinate` represents either grid. Use `isUps` to identify a polar
+reference. `toPointCoordinates()` chooses the inverse from the band letter.
+If you know the grid in advance, use `toUtmCoordinate()` or `toUpsCoordinate()`.
 
 ## Parse a UTM reference
 
-Pass a zone and band followed by the easting and northing to `parseUTM`. It returns `null` if the text does not match the pattern. It does not check whether the matched zone, band, and offsets describe a valid position.
+Take the rounded grid reference for Brandenburg Gate from the first example.
+`parseUTM` returns `null` if the text does not match the pattern.
+It does not validate the zone, band or offsets.
 
 ```kotlin
-val utm = "33 U 389918.0 5819699.0".parseUTM()
-requireNotNull(utm).toPointCoordinates().geometry()
+val utm = "33 U 389918 5819699".parseUTM()
+val point = requireNotNull(utm).toPointCoordinates()
+println(point.map { GeoGeometry.roundToDecimals(it, 6) })
 ```
 
-```geojson
-{"features":[{"geometry":{"coordinates":[13.377703,52.516274],"type":"Point"},"type":"Feature"}],"type":"FeatureCollection"}
+```text
+[13.377703, 52.516274]
 ```
 
-[Open the parsed UTM position on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.377703%2C52.516274%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
+Rounding to whole meters shifts the decoded position slightly from the original `[13.37770, 52.51627]`.
 
 ## Format and parse MGRS or USNG
 
@@ -81,31 +127,37 @@ MGRS (Military Grid Reference System) identifies a grid square and a position
 within it. `mgrs()` produces the compact form and `usng()` produces the
 spaced US National Grid form. In both formats, use `MgrsPrecision` to choose
 a resolution from 10 km to 1 m. Coarser references identify larger cells.
-When parsed and converted back, the result represents the southwest corner
-of the cell rather than the original position.
+Decoding a reference gives the southwest corner of its cell.
 [FGDC U.S. National Grid standard](https://www.fgdc.gov/standards/projects/usng/fgdc_std_011_2001_usng.pdf/view)
 
 ```kotlin
 val gate = latLon(52.51627, 13.37770)
 val grid = gate.toMgrs()
-val compact = grid.mgrs(MgrsPrecision.TEN_M)
-val spaced = grid.usng(MgrsPrecision.TEN_M)
-val restored = requireNotNull(spaced.parseMgrs()).toPointCoordinate()
+val precision = MgrsPrecision.ONE_KM
+val spaced = grid.usng(precision)
+val decoded = requireNotNull(spaced.parseMgrs())
 
-println(compact)
+println(grid.mgrs(precision))
 println(spaced)
-listOf(gate, restored).toFeatureCollection()
+println(decoded.toPointCoordinate().map { GeoGeometry.roundToDecimals(it, 6) })
+Triple(gate, decoded.toUtm(), precision.meters)
 ```
 
 ```text
-33UUU89911969
-33U UU 8991 1969
+33UUU8919
+33U UU 89 19
+[13.364414, 52.509806]
 ```
+
+The shaded square is the 1 km cell identified by both references.
+Brandenburg Gate is near its right edge. Every point in the square
+decodes to the same southwest corner, shown by the lower left pin.
+Try `MgrsPrecision.TEN_M` to narrow the square to 10 meters on each side.
 
 ```geojson
-{"features":[{"geometry":{"coordinates":[13.3777,52.51627],"type":"Point"},"type":"Feature"},{"geometry":{"coordinates":[13.377589,52.516191],"type":"Point"},"type":"Feature"}],"type":"FeatureCollection"}
+{"features":[{"geometry":{"coordinates":[[[13.364414,52.509806],[13.379143,52.510009],[13.378812,52.518995],[13.36408,52.518793],[13.364414,52.509806]]],"type":"Polygon"},"properties":{"title":"1 km grid square","stroke":"#0f766e","stroke-width":2.0,"fill":"#0f766e","fill-opacity":0.12},"type":"Feature"},{"geometry":{"coordinates":[13.3777,52.51627],"type":"Point"},"properties":{"title":"Brandenburg Gate","marker-color":"#b45309","marker-size":"small"},"type":"Feature"},{"geometry":{"coordinates":[13.364414,52.509806],"type":"Point"},"properties":{"title":"Decoded southwest corner","marker-color":"#0f766e","marker-size":"small"},"type":"Feature"}],"type":"FeatureCollection"}
 ```
 
-[Open the original and decoded grid positions on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.3777%2C52.51627%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.377589%2C52.516191%5D%2C%22type%22%3A%22Point%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
+[Open Brandenburg Gate and its grid square on geojson.io](https://geojson.io/#data=data%3Aapplication%2Fjson%2C%7B%22features%22%3A%5B%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B%5B%5B13.364414%2C52.509806%5D%2C%5B13.379143%2C52.510009%5D%2C%5B13.378812%2C52.518995%5D%2C%5B13.36408%2C52.518793%5D%2C%5B13.364414%2C52.509806%5D%5D%5D%2C%22type%22%3A%22Polygon%22%7D%2C%22properties%22%3A%7B%22title%22%3A%221%20km%20grid%20square%22%2C%22stroke%22%3A%22%5Cu00230f766e%22%2C%22stroke-width%22%3A2.0%2C%22fill%22%3A%22%5Cu00230f766e%22%2C%22fill-opacity%22%3A0.12%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.3777%2C52.51627%5D%2C%22type%22%3A%22Point%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Brandenburg%20Gate%22%2C%22marker-color%22%3A%22%5Cu0023b45309%22%2C%22marker-size%22%3A%22small%22%7D%2C%22type%22%3A%22Feature%22%7D%2C%7B%22geometry%22%3A%7B%22coordinates%22%3A%5B13.364414%2C52.509806%5D%2C%22type%22%3A%22Point%22%7D%2C%22properties%22%3A%7B%22title%22%3A%22Decoded%20southwest%20corner%22%2C%22marker-color%22%3A%22%5Cu00230f766e%22%2C%22marker-size%22%3A%22small%22%7D%2C%22type%22%3A%22Feature%22%7D%5D%2C%22type%22%3A%22FeatureCollection%22%7D)
 
 The MGRS and USNG round trips shown here are for UTM latitudes. For polar coordinates, use the UPS conversion directly. `parseMgrs` searches for a matching reference inside the input string, so use additional validation if you require an exact input format.

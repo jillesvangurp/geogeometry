@@ -63,6 +63,45 @@ val testCasses = listOf(
 
 class UTMTest {
 
+    // Independent WGS 84 reference values from PROJ (proj +proj=utm +zone=... or +proj=ups).
+    // Check both directions separately since matching projection errors can cancel on a round trip.
+    @Test
+    fun gridReferencePositions() {
+        val cases = listOf(
+            latLon(52.51627, 13.37770) to UtmCoordinate(33, 'U', 389917.757648, 5819698.582432),
+            // The seventh-order easting term is most visible at the edges of widened zones.
+            latLon(72.0, 9.0) to UtmCoordinate(33, 'X', 293363.504110, 7999233.637230),
+            latLon(56.0, 3.0) to UtmCoordinate(32, 'V', 126049.970713, 6222336.335317),
+            latLon(84.5, 15.0) to UtmCoordinate(31, 'Z', 2158159.493062, 1409740.736194),
+            latLon(-81.0, 15.0) to UtmCoordinate(31, 'B', 2259127.274148, 2967076.152747),
+        )
+        assertSoftly {
+            cases.forEach { (point, reference) ->
+                withClue(reference) {
+                    val grid = point.toUtmOrUps()
+                    grid.longitudeZone shouldBe reference.longitudeZone
+                    grid.latitudeZoneLetter shouldBe reference.latitudeZoneLetter
+                    (grid.easting - reference.easting).absoluteValue shouldBeLessThan 0.01
+                    (grid.northing - reference.northing).absoluteValue shouldBeLessThan 0.01
+                    reference.toPointCoordinates().distanceTo(point) shouldBeLessThan 0.01
+                }
+            }
+        }
+    }
+
+    @Test
+    fun upsRoundTripNearWestAxis() {
+        // Recovering the radius by dividing by cos(longitude) loses precision near 90°W.
+        for (latitude in listOf(84.5, -81.0)) {
+            for (longitude in listOf(-90.0, -90.000000001, -89.999999999)) {
+                val point = latLon(latitude, longitude)
+                withClue(point.stringify()) {
+                    point.toUtmOrUps().toPointCoordinates().distanceTo(point) shouldBeLessThan 0.01
+                }
+            }
+        }
+    }
+
     @Test
     fun shouldConvertCoordinates() {
         val utmBbg = "33 U 389880.94 5819700.41"
