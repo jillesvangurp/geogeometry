@@ -189,9 +189,14 @@ internal fun Kotlin4Example.coordinateGrids() {
         +"""
             `parseMgrs` searches text for the first matching reference. It accepts
             uppercase compact or spaced references with one to five digits per axis.
-            It checks the zone, square letters and row range. To require an exact
-            input format or verify a position against a zone boundary, validate
-            those separately.
+            It skips cells wholly outside the stated UTM zone and latitude band
+            or UPS region. A cell that straddles the boundary is valid even if
+            its southwest corner lies outside.
+
+            For example, at the equator zone 31 starts about 166,021 meters east
+            on the grid. The 10 km cell `31NAA60` spans eastings from 160,000 to
+            170,000 meters, so part of it falls in zone 31. The adjacent cell
+            `31NAA50` ends at 160,000 meters and the parser rejects it.
         """
     }
 }

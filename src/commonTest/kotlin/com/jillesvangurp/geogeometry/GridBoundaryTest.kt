@@ -200,6 +200,64 @@ class GridBoundaryTest {
     }
 
     @Test
+    fun parseOnlyCellsOverlappingTheirUtmZoneAndBand() {
+        // At the equator the western edge of 31N is at easting 166021.443 m.
+        "31NAA60".parseMgrs()!!.toUtm().easting shouldBe 160000.0
+        "31NAA50".parseMgrs() shouldBe null
+        "31NAA6000000000".parseMgrs() shouldBe null
+        "31NAA6602000000".parseMgrs() shouldBe null
+        "31NAA6602100000".parseMgrs()!!.mgrs() shouldBe "31NAA6602100000"
+        // On the central meridian, 8°N crosses northing 884297.851 m.
+        "31NEJ0000084298".parseMgrs() shouldBe null
+        "31PEJ0000084296".parseMgrs() shouldBe null
+        for (band in listOf('N', 'P')) {
+            "31${band}EJ0000084297".parseMgrs()!!.latitudeZoneLetter shouldBe band
+        }
+        "31NAA50 then 33UUU8991719698".parseMgrs()!!.mgrs() shouldBe "33UUU8991719698"
+    }
+
+    @Test
+    fun parseWidenedZonesAtTheirCorners() {
+        // The southwest corner of 32V (56°N, 3°E) projects to 126049.971 E, 6222336.335 N.
+        // The zone clips the east edge of the cell without containing any of its four corners.
+        "32VJH2604922336".parseMgrs()!!.mgrs() shouldBe "32VJH2604922336"
+        "32VJH2604822336".parseMgrs() shouldBe null
+        "32VJH2604922337".parseMgrs() shouldBe null
+        // In Norway zone 31 ends exactly on its own central meridian.
+        "31VEG0000050000".parseMgrs() shouldBe null
+        "31VDG9999950000".parseMgrs()!!.longitudeZone shouldBe 31
+        "33XTV9336399233".parseMgrs()!!.longitudeZone shouldBe 33
+        "33XTV0000099233".parseMgrs() shouldBe null
+    }
+
+    @Test
+    fun polarCellsRespectTheCircularUpsLimits() {
+        // The limits on the prime meridian are 1333272.296 m north and 3112951.137 m south.
+        "ZAA0000033272".parseMgrs()!!.latitudeZoneLetter shouldBe 'Z'
+        "ZAA0000033271".parseMgrs() shouldBe null
+        "ZAA03".parseMgrs()!!.latitudeZoneLetter shouldBe 'Z'
+        "ZAA02".parseMgrs() shouldBe null
+        "BAZ0000012951".parseMgrs()!!.latitudeZoneLetter shouldBe 'B'
+        "BAZ0000012952".parseMgrs() shouldBe null
+        for (outside in listOf("YRA00", "ZJA90", "AJA00", "BRA90")) {
+            outside.parseMgrs() shouldBe null
+        }
+    }
+
+    @Test
+    fun cellsAtGridTransitionsParseAtEveryPrecision() {
+        for (lat in listOf(-80.000001, -80.0, -72.0, -0.000001, 0.0, 56.0, 64.0, 72.0, 84.0, 84.000001)) {
+            for (lon in listOf(-180.0, -179.999999, -6.0, 0.0, 3.0, 9.0, 21.0, 33.0, 42.0, 179.999999, 180.0)) {
+                val grid = latLon(lat, lon).toMgrs()
+                for (precision in MgrsPrecision.entries) {
+                    val text = grid.mgrs(precision)
+                    withClue("$lat, $lon: $text") { text.parseMgrs()?.mgrs(precision) shouldBe text }
+                }
+            }
+        }
+    }
+
+    @Test
     fun rejectInvalidInputs() {
         val invalidPoints = listOf(
             doubleArrayOf(), doubleArrayOf(0.0), doubleArrayOf(0.0, Double.NaN),

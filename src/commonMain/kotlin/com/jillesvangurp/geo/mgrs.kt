@@ -1,6 +1,9 @@
 package com.jillesvangurp.geo
 
 import com.jillesvangurp.geojson.PointCoordinates
+import com.jillesvangurp.geojson.latitude
+import com.jillesvangurp.geojson.longitude
+import kotlin.math.hypot
 
 /*
  * This mgrs code is the result of me doing a bit of dead code archeology on various
@@ -169,13 +172,78 @@ fun PointCoordinates.toMgrs(): MgrsCoordinate = projectGrid(roundUtm = false).to
 
 fun MgrsCoordinate.toPointCoordinate() = toUtm().toPointCoordinates()
 
+private const val WEST = 1
+private const val EAST = 2
+private const val SOUTH = 4
+private const val NORTH = 8
+
+// The decoded coordinate is the southwest corner. Only part of the cell needs to be in the grid.
+private fun UtmCoordinate.overlapsGrid(size: Int): Boolean {
+    val right = easting + size
+    val top = northing + size
+    if (isUps) {
+        // The letter tables already constrain the half-plane. Test the nearest point to the pole.
+        val dx = UPS_FALSE_EASTING.coerceIn(easting, right) - UPS_FALSE_EASTING
+        val dy = UPS_FALSE_NORTHING.coerceIn(northing, top) - UPS_FALSE_NORTHING
+        return hypot(dx, dy) < if (isNorth) northUpsLimit else southUpsLimit
+    }
+
+    val south = -80.0 + UTM_BANDS.indexOf(latitudeZoneLetter) * 8
+    val north = if (latitudeZoneLetter == 'X') 84.0 else south + 8
+
+    // Classify longitude using the requested band even when the point is across a band
+    // boundary. This keeps Norway and Svalbard consistent with forward zone selection.
+    fun outside(x: Double, y: Double): Int {
+        val point = copy(easting = x, northing = y).utmToPointCoordinates()
+        val lon = when {
+            longitudeZone == 1 && point.longitude > 0 -> point.longitude - 360
+            longitudeZone == 60 && point.longitude < 0 -> point.longitude + 360
+            else -> point.longitude
+        }
+        val zone = utmZone(lon, latitudeZoneLetter)
+        val horizontal = when {
+            zone < longitudeZone -> WEST
+            zone > longitudeZone -> EAST
+            else -> 0
+        }
+        val vertical = when {
+            point.latitude < south -> SOUTH
+            point.latitude >= north -> NORTH
+            else -> 0
+        }
+        return horizontal or vertical
+    }
+
+    val sw = outside(easting, northing)
+    if (sw == 0) return true
+    val se = outside(right, northing)
+    val ne = outside(right, top)
+    val nw = outside(easting, top)
+    if (se == 0 || ne == 0 || nw == 0) return true
+
+    // A zone corner can clip an edge without containing any cell corner. Within a
+    // cell, latitude and longitude are monotone along each edge: the equator and
+    // central meridian are grid lines. Discard halves wholly outside the same limit.
+    fun crosses(a: Double, b: Double, start: Int, end: Int, side: (Double) -> Int): Boolean {
+        if (start and end != 0) return false
+        val mid = (a + b) / 2
+        if (mid == a || mid == b) return false
+        val code = side(mid)
+        return code == 0 || crosses(a, mid, start, code, side) || crosses(mid, b, code, end, side)
+    }
+    return crosses(easting, right, sw, se) { outside(it, northing) } ||
+        crosses(easting, right, nw, ne) { outside(it, top) } ||
+        crosses(northing, top, sw, nw) { outside(easting, it) } ||
+        crosses(northing, top, se, ne) { outside(right, it) }
+}
+
 private val mgrsRegex = Regex(
     """\b(?:([0-9]{1,2})\s*([A-Z])|([ABYZ]))\s*([A-Z])\s*([A-Z])\s*([0-9]+)(?:\s+([0-9]+))?\b"""
 )
 
 /**
  * Find the first compact or spaced MGRS reference in text. Accept one to five digits
- * per axis. Check grid letters and row ranges, without testing the exact zone footprint.
+ * per axis. The square at that precision must overlap its stated UTM zone and band or UPS region.
  */
 fun String.parseMgrs(): MgrsCoordinate? {
     for (match in mgrsRegex.findAll(this)) {
@@ -196,7 +264,8 @@ fun String.parseMgrs(): MgrsCoordinate? {
         }
         val scale = MgrsPrecision.entries[east.length - 1].meters
         val grid = MgrsCoordinate(zone, band, col[0], row[0], east.toInt() * scale, north.toInt() * scale)
-        if (grid.decode() != null) return grid
+        val corner = grid.decode() ?: continue
+        if (corner.overlapsGrid(scale)) return grid
     }
     return null
 }

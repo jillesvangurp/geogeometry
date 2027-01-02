@@ -148,7 +148,7 @@ private fun utmBand(latitude: Double): Char {
     return UTM_BANDS[index.coerceAtMost(UTM_BANDS.lastIndex)]
 }
 
-private fun utmZone(longitude: Double, band: Char): Int = when {
+internal fun utmZone(longitude: Double, band: Char): Int = when {
     band == 'V' && longitude >= 3 && longitude < 12 -> 32
     band == 'X' && longitude >= 0 && longitude < 42 -> when {
         longitude < 9 -> 31
@@ -360,6 +360,22 @@ fun UtmCoordinate.utmToPointCoordinates(): PointCoordinates {
     ).normalize()
 }
 
+private fun upsRadius(absoluteLatitude: Double): Double {
+    val ellipsoid = ReferenceEllipsoid.WGS84
+    val phi = toRadians(absoluteLatitude)
+    val a: Double = ellipsoid.semimajorAxis
+    val e = ellipsoid.eccentricity
+    val e2 = ellipsoid.eccentricitySquared
+    val c0 = (2.0 * a / sqrt(1.0 - e2)
+            * ((1.0 - e) / (1.0 + e)).pow(e / 2.0))
+    val eSinPhi = e * sin(phi)
+    val tz = ((1 + eSinPhi) / (1 - eSinPhi)).pow(e / 2.0) * tan(PI / 4.0 - phi / 2.0)
+    return UPS_SCALE_FACTOR * c0 * tz
+}
+
+internal val northUpsLimit = upsRadius(UTM_NORTHERN_LIMIT)
+internal val southUpsLimit = upsRadius(-UTM_SOUTHERN_LIMIT)
+
 /**
  * Converts a WGS 84 point north of 84° N or south of 80° S to UPS.
  */
@@ -369,19 +385,9 @@ fun PointCoordinates.toUpsCoordinate(): UtmCoordinate {
         error("$latitude is outside UPS supported latitude range of [-90 - $UTM_SOUTHERN_LIMIT] or [$UTM_NORTHERN_LIMIT - 90]. You should use UTM")
     }
 
-    val ellipsoid = ReferenceEllipsoid.WGS84
-    val latitude: Double = toRadians(latitude)
     val sign = sign(latitude)
-    val phi = abs(latitude)
-    val lambda: Double = toRadians(longitude)
-    val a: Double = ellipsoid.semimajorAxis
-    val e = ellipsoid.eccentricity
-    val e2 = ellipsoid.eccentricitySquared
-    val c0 = (2.0 * a / sqrt(1.0 - e2)
-            * ((1.0 - e) / (1.0 + e)).pow(e / 2.0))
-    val eSinPhi = e * sin(phi)
-    val tz = ((1 + eSinPhi) / (1 - eSinPhi)).pow(e / 2.0) * tan(PI / 4.0 - phi / 2.0)
-    val radius = UPS_SCALE_FACTOR * c0 * tz
+    val lambda = toRadians(longitude)
+    val radius = upsRadius(abs(latitude))
     val falseNorthing = UPS_FALSE_NORTHING
     val northing: Double
     northing = if (sign > 0) {
